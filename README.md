@@ -33,7 +33,7 @@ A self-hosted bug/issue tracker built with Symfony. Report bugs, triage them thr
 
 ## Tech stack
 
-- **Backend**: PHP 8.2+, [Symfony 6](https://symfony.com/), Doctrine ORM, Doctrine Migrations
+- **Backend**: PHP 8.2+, [Symfony 7.4 LTS](https://symfony.com/), Doctrine ORM, Doctrine Migrations
 - **API**: API Platform
 - **Frontend**: Twig, Bootstrap 5 (dark theme, no build step / no Node dependency)
 - **Database**: PostgreSQL 15
@@ -57,6 +57,8 @@ cp .env.example .env
 docker compose up -d
 php bin/console doctrine:migrations:migrate --no-interaction
 ```
+
+The database is published on host port **5433** (to avoid clashing with a local PostgreSQL on 5432), and `.env.example` already points `DATABASE_URL` there. `APP_SECRET` ships with a placeholder dev value; set your own random string in `.env` for anything beyond local use.
 
 If your database password contains special characters (`$`, `@`, `%`, etc.), see the note at the bottom of this section before editing `DATABASE_URL` — it's a real gotcha with Symfony's `.env` handling.
 
