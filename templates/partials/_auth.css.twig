@@ -341,3 +341,78 @@ html[data-theme="dark"] .auth-card { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
 .auth-card .brand { justify-content: center; margin-bottom: 20px; }
 .auth-card h1 { font-size: 1.5rem; text-align: center; }
 .auth-card .lede { text-align: center; }
+
+/* ---------- split layout: vertical rhythm follows the viewport height ----------
+   Every vertical size on login/register is a clamp() of vh, so the form shrinks
+   smoothly on short windows (laptops, 1080p browsers with their toolbars) and
+   relaxes on tall ones - the submit button stays on screen at any size, with no
+   per-height breakpoints to drift. Scoped to .auth so the reset-password card
+   pages keep their own spacing. */
+.auth .auth-form { padding-block: clamp(10px, 2vh, 28px); }
+.auth .form-body { padding-block: clamp(4px, 1.5vh, 32px); }
+.auth h1 {
+    font-size: clamp(1.5rem, 3.4vh, 2.5rem);
+    margin-bottom: clamp(10px, 2.4vh, 28px);
+}
+.auth .field-group { margin-bottom: clamp(6px, 1.5vh, 16px); }
+.auth .field-group > label { margin-bottom: clamp(3px, 0.7vh, 8px); }
+.auth .field { min-height: clamp(38px, 5vh, 48px); }
+.auth .field input { height: clamp(36px, 4.8vh, 46px); }
+.auth .btn-login { min-height: clamp(40px, 5vh, 48px); margin-top: clamp(10px, 2vh, 20px); }
+.auth .switch { margin-top: clamp(10px, 2vh, 22px); }
+@media (max-height: 700px) {
+    .auth .brand img { height: 30px; width: 30px; }
+}
+
+/* ---------- split layout (login/register) across widths ---------- */
+
+/* Large screens: centre the form in its column instead of pinning it left, let the
+   stage copy grow with the viewport, and stop the whole layout stretching forever. */
+@media (min-width: 1280px) {
+    .auth .form-body { max-width: 420px; margin-inline: auto; }
+    .auth .stage-copy { max-width: 36rem; }
+}
+@media (min-width: 1600px) {
+    .auth .form-body { max-width: 460px; }
+    .auth .stage-copy { max-width: 42rem; }
+    .auth .stage-title { font-size: 3.8rem; max-width: 12ch; }
+    .auth .issue { padding: 18px 20px; font-size: 1.02rem; gap: 14px; }
+    .auth .queue { gap: 12px; }
+}
+@media (min-width: 1900px) {
+    .auth { max-width: 1760px; margin-inline: auto; }
+}
+
+/* Tablet range: the stage is hidden, so give the lone form some presence - a centred
+   card on a soft tinted backdrop rather than a left-aligned strip on an empty page. */
+@media (min-width: 601px) and (max-width: 900px) {
+    body {
+        background:
+            radial-gradient(60% 40% at 50% 0%, var(--ring), transparent 70%),
+            var(--bg);
+    }
+    .auth .auth-form { align-items: center; }
+    .auth .brand { align-self: center; }
+    .auth .form-body {
+        max-width: 460px;
+        padding: 32px 36px;
+        background: var(--surface-solid);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: 0 18px 50px -24px rgba(11, 18, 32, 0.28);
+    }
+    .auth .switch { text-align: center; }
+}
+
+/* The decorative ring is up to 820px square. As an in-flow grid item it set the row
+   height, so the page scrolled on short windows even when the form itself fit. Taking it
+   out of flow lets the form column (and the viewport) decide the height; .stage already
+   clips overflow. */
+.auth .stage { position: relative; }
+.auth .stage-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
