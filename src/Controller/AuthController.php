@@ -4,11 +4,15 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Form\RegistrationFormType;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
@@ -56,5 +60,68 @@ class AuthController extends AbstractController
         return $this->render('registration/register.html.twig', [
             'registrationForm' => $form->createView(),
         ]);
+    }
+
+    /**
+     * Live availability check for the registration form. Public on purpose
+     */
+    #[Route('/register/check-username', name: 'app_register_check_username', methods: ['GET'])]
+    public function checkUsername(
+        Request $request,
+        UserRepository $users,
+        #[Autowire(service: 'limiter.username_check')] RateLimiterFactory $usernameCheckLimiter,
+    ): JsonResponse {
+        $limit = $usernameCheckLimiter->create($request->getClientIp() ?? 'unknown')->consume();
+        if (!$limit->isAccepted()) {
+            return new JsonResponse(['error' => 'rate_limited'], Response::HTTP_TOO_MANY_REQUESTS, [
+                'Retry-After' => (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()),
+            ]);
+        }
+
+        $username = trim((string) $request->query->get('u', ''));
+        $length = mb_strlen($username);
+        // Same bounds as the User entity: don't answer for what could never be valid.
+        if ($length < 3 || $length > 180) {
+            return $this->noStore(new JsonResponse(['available' => null]));
+        }
+
+        if ($users->findTakenUsernames([$username]) === []) {
+            return $this->noStore(new JsonResponse(['available' => true]));
+        }
+
+        return $this->noStore(new JsonResponse([
+            'available' => false,
+            'suggestions' => $this->suggestUsernames($username, $users),
+        ]));
+    }
+
+    /**
+     * Up to three free variations of a taken username.
+     *
+     * @return string[]
+     */
+    private function suggestUsernames(string $taken, UserRepository $users): array
+    {
+        $base = mb_substr($taken, 0, 170);
+        $candidates = [];
+        while (count($candidates) < 9) {
+            $candidates[] = match (count($candidates) % 3) {
+                0 => $base.random_int(10, 99),
+                1 => $base.'_'.random_int(1, 999),
+                default => $base.random_int(100, 999),
+            };
+            $candidates = array_values(array_unique($candidates));
+        }
+
+        $free = array_values(array_diff($candidates, $users->findTakenUsernames($candidates)));
+
+        return array_slice($free, 0, 3);
+    }
+
+    private function noStore(JsonResponse $response): JsonResponse
+    {
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 }

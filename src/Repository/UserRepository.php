@@ -43,6 +43,30 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
+     * Which of the given usernames already exist. Exact match, to agree with the
+     * UniqueEntity validator and the unique index the registration form relies on.
+     *
+     * @param string[] $usernames
+     *
+     * @return string[]
+     */
+    public function findTakenUsernames(array $usernames): array
+    {
+        if ($usernames === []) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('u')
+            ->select('u.username')
+            ->where('u.username IN (:names)')
+            ->setParameter('names', array_values($usernames))
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_column($rows, 'username');
+    }
+
+    /**
      * Admin user list: optional case-insensitive match on username, email or display name.
      *
      * @return User[]

@@ -167,6 +167,23 @@
         .match.is-ok { color: var(--alert-success-text); }
         .match.is-bad { color: var(--alert-danger-text); }
 
+        .match.collapsible { min-height: 0; }
+        .match.collapsible:empty { display: none; }
+        .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .suggest:empty { display: none; }
+        .suggest button {
+            padding: 3px 10px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--field-bg);
+            color: var(--link);
+            font: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .suggest button:hover { border-color: var(--signal); }
+        .suggest button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
         /* ---------- small screens: the form is the page ---------- */
         @media (max-width: 900px) {
             .auth { grid-template-columns: minmax(0, 1fr); }
@@ -205,6 +222,8 @@
                 {{ form_widget(registrationForm.username, {'attr': {'class': '', 'placeholder': 'Choose a username', 'autocomplete': 'username', 'autofocus': true}}) }}
               </div>
               <div class="field-errors">{{ form_errors(registrationForm.username) }}</div>
+              <p class="match collapsible" id="unStatus" role="status" aria-live="polite"></p>
+              <div class="suggest" id="unSuggest"></div>
             </div>
 
             <div class="field-group">
@@ -340,6 +359,74 @@
             pw2.addEventListener('input', checkMatch);
             checkStrength();
             checkMatch();
+        })();
+    </script>
+    <script>
+        // Live username availability. Debounced, cancels in-flight requests, and ignores
+        // any answer that arrives after the field has changed. Advisory only: the form's
+        // UniqueEntity validation (and the DB unique index) remain the real check.
+        (function () {
+            var input = document.getElementById('{{ registrationForm.username.vars.id }}');
+            var status = document.getElementById('unStatus');
+            var chips = document.getElementById('unSuggest');
+            var url = {{ path('app_register_check_username')|json_encode|raw }};
+            var timer = null, controller = null;
+
+            function clear() {
+                status.textContent = '';
+                status.className = 'match collapsible';
+                chips.textContent = '';
+            }
+
+            function show(text, cls) {
+                status.textContent = text;
+                status.className = 'match collapsible' + (cls ? ' ' + cls : '');
+            }
+
+            function check() {
+                var value = input.value.trim();
+                if (controller) { controller.abort(); }
+                if (value.length < 3) { clear(); return; }
+
+                controller = new AbortController();
+                fetch(url + '?u=' + encodeURIComponent(value), {
+                    signal: controller.signal,
+                    headers: { 'Accept': 'application/json' }
+                }).then(function (r) {
+                    if (!r.ok) { throw new Error(String(r.status)); }
+                    return r.json();
+                }).then(function (data) {
+                    if (input.value.trim() !== value) { return; }
+                    chips.textContent = '';
+                    if (data.available === true) {
+                        show('✓ Username is available', 'is-ok');
+                    } else if (data.available === false) {
+                        show('✗ That username is taken' + (data.suggestions && data.suggestions.length ? ' — try:' : ''), 'is-bad');
+                        (data.suggestions || []).forEach(function (name) {
+                            var b = document.createElement('button');
+                            b.type = 'button';
+                            b.textContent = name;
+                            b.addEventListener('click', function () {
+                                input.value = name;
+                                input.dispatchEvent(new Event('input', { bubbles: true }));
+                                input.focus();
+                            });
+                            chips.appendChild(b);
+                        });
+                    } else {
+                        clear();
+                    }
+                }).catch(function (e) {
+                    // Aborted, rate-limited or offline: say nothing; submit still validates.
+                    if (e.name !== 'AbortError') { clear(); }
+                });
+            }
+
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(check, 400);
+            });
+            if (input.value.trim().length >= 3) { check(); }
         })();
     </script>
     <script>
