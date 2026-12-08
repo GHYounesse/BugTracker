@@ -1,6 +1,6 @@
 {# Shared by every standalone auth page (login, register, the three reset-password
    screens): tokens, base reset, and the field/button/alert component classes. Each
-   page still owns its own layout (split-screen vs a single centered card) and copy.
+   page extends auth/layout.html.twig for the shared split-screen shell and owns its copy.
    Pulling this into one file is what keeps the auth pages from drifting out of sync
    with each other - the old duplicated-per-page version was how the reset-password
    screens ended up on a different palette and a different light/dark default than
@@ -318,36 +318,11 @@ html:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
     .theme-toggle { right: 16px; bottom: 16px; }
 }
 
-/* ---------- single centered card (the three reset-password screens) ---------- */
-.auth-center {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-}
-.auth-card {
-    width: 100%;
-    max-width: 400px;
-    background: var(--surface-solid);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 40px 36px;
-    box-shadow: 0 20px 50px rgba(8, 13, 25, 0.12);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-html[data-theme="dark"] .auth-card { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
-.auth-card.is-centered { text-align: center; }
-.auth-card .brand { justify-content: center; margin-bottom: 20px; }
-.auth-card h1 { font-size: 1.5rem; text-align: center; }
-.auth-card .lede { text-align: center; }
-
 /* ---------- split layout: vertical rhythm follows the viewport height ----------
-   Every vertical size on login/register is a clamp() of vh, so the form shrinks
+   Every vertical size on the split auth pages is a clamp() of vh, so the form shrinks
    smoothly on short windows (laptops, 1080p browsers with their toolbars) and
    relaxes on tall ones - the submit button stays on screen at any size, with no
-   per-height breakpoints to drift. Scoped to .auth so the reset-password card
-   pages keep their own spacing. */
+   per-height breakpoints to drift. Scoped to .auth. */
 .auth .auth-form { padding-block: clamp(10px, 2vh, 28px); }
 .auth .form-body { padding-block: clamp(4px, 1.5vh, 32px); }
 .auth h1 {

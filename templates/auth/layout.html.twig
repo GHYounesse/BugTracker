@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} · BugTracker</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    {{ importmap('app') }}
+    <style>
+        {% include 'partials/_auth.css.twig' %}
+        {% include 'partials/_auth_split.css.twig' %}
+        {% block styles %}{% endblock %}
+    </style>
+    {% include 'partials/_auth_theme_init.js.twig' %}
+  </head>
+  <body>
+    <main class="auth">
+      <section class="auth-form">
+        <header class="brand">
+          <img src="{{ asset('images/logo.png') }}" alt="">
+          <span>BugTracker</span>
+        </header>
+
+        <div class="form-body">
+{% block form %}{% endblock %}
+        </div>
+      </section>
+
+      <aside class="stage" aria-hidden="true">
+        <svg class="stage-ring" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
+          <path d="M335.84 166.13A140 140 0 0 0 233.87 64.16"></path>
+          <path d="M166.13 64.16A140 140 0 0 0 64.16 166.13"></path>
+          <path d="M64.16 233.87A140 140 0 0 0 166.13 335.84"></path>
+          <path d="M233.87 335.84A140 140 0 0 0 335.84 233.87"></path>
+          <path d="M200 30V70M330 200H370M200 330V370M30 200H70"></path>
+        </svg>
+
+        <div class="stage-copy">
+{% block stage %}{% endblock %}
+        </div>
+      </aside>
+    </main>
+
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    </button>
+
+    {% include 'partials/_theme_toggle_script.js.twig' %}
+{% block scripts %}{% endblock %}
+  </body>
+</html>

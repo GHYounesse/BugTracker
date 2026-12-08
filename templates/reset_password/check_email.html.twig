@@ -1,17 +1,12 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Check your email · BugTracker</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
-    {{ importmap('app') }}
-    <style>
-        {% include 'partials/_auth.css.twig' %}
+{% extends 'auth/layout.html.twig' %}
+
+{% block title %}Check your email{% endblock %}
+
+{% block styles %}
         .icon-badge {
             width: 56px;
             height: 56px;
-            margin: 0 auto 20px;
+            margin: 0 0 20px;
             border-radius: 14px;
             display: flex;
             align-items: center;
@@ -20,28 +15,20 @@
             color: var(--signal);
         }
         .icon-badge svg { width: 26px; height: 26px; }
-    </style>
-    {% include 'partials/_auth_theme_init.js.twig' %}
-  </head>
-  <body>
-    <main class="auth-center">
-      <div class="auth-card is-centered">
-        <div class="icon-badge" aria-hidden="true">
+{% endblock %}
+
+{% block form %}
+          <div class="icon-badge" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
         </div>
 
-        <h1>Check your email</h1>
-        <p class="lede">If an account exists for that address, we've sent a link to reset the password. It should arrive within a few minutes.</p>
+          <h1>Check your email</h1>
+          <p class="lede">If an account exists for that address, we've sent a link to reset the password. It should arrive within a few minutes.</p>
 
-        <a class="btn-login" href="{{ path('app_login') }}">Back to sign in</a>
-      </div>
-    </main>
+          <a class="btn-login" href="{{ path('app_login') }}">Back to sign in</a>
+          <p class="switch">Wrong address? <a href="{{ path('app_forgot_password_request') }}">Try again</a></p>
+{% endblock %}
 
-    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
-      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-    </button>
-
-    {% include 'partials/_theme_toggle_script.js.twig' %}
-  </body>
-</html>
+{% block stage %}
+          {% include 'auth/_stage_steps.html.twig' with { title: "Check your inbox.", active: 2 } %}
+{% endblock %}

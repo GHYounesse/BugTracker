@@ -1,0 +1,182 @@
+{# Split layout shared by every auth page that extends auth/layout.html.twig:
+   form column + dark product 'stage' panel, plus the two stage variants
+   (issue queue for login/register, numbered steps for reset-password). #}
+        /* ---------- layout: split form + product stage ---------- */
+        .auth {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+            min-height: 100vh;
+        }
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 28px clamp(24px, 6vw, 88px);
+        }
+        .form-body {
+            width: 100%;
+            max-width: 380px;
+            margin-block: auto;
+            padding-block: 32px;
+        }
+        h1 { margin-bottom: 24px; }
+        .switch { text-align: left; }
+
+        /* ---------- stage: a peek at the product ---------- */
+        .stage {
+            display: grid;
+            place-items: center;
+            margin: 16px 16px 16px 0;
+            padding: clamp(28px, 4vw, 64px);
+            overflow: hidden;
+            border-radius: 28px;
+            background: var(--stage-bg);
+            color: var(--stage-ink);
+        }
+        .stage > * { grid-area: 1 / 1; }
+
+        .stage-ring {
+            width: min(118%, 820px);
+            height: auto;
+            color: var(--stage-ring);
+        }
+        .stage-copy {
+            width: 100%;
+            max-width: 31rem;
+        }
+        .stage-title {
+            margin: 0 0 28px;
+            max-width: 11ch;
+            font-size: clamp(2.2rem, 3.6vw, 3.4rem);
+            line-height: 1.02;
+            font-weight: 600;
+            letter-spacing: -0.04em;
+        }
+
+        .queue {
+            display: grid;
+            gap: 10px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .issue {
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--stage-row);
+            border: 1px solid var(--stage-line);
+            border-radius: 12px;
+            font-size: 0.92rem;
+        }
+        .issue .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+        .dot-urgent { background: #ff6b6b; }
+        .dot-high { background: #f5a524; }
+        .dot-normal { background: #6ea8ff; }
+        .dot-low { background: #8b98b0; }
+        .issue .key {
+            color: var(--stage-muted);
+            font-size: 0.82rem;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+        .issue .title {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .status { display: grid; justify-items: end; }
+        .status > span {
+            grid-area: 1 / 1;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        .st-new { background: rgba(110, 168, 255, 0.16); color: #9cc2ff; }
+        .st-confirmed { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+        .st-accepted { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        .st-assigned { background: rgba(34, 211, 238, 0.18); color: #67e8f9; }
+        .st-closed { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+
+        /* resting state = locked on. Motion below only plays for people who allow it. */
+        .issue.is-target {
+            outline: 2px solid var(--stage-lock);
+            outline-offset: 5px;
+        }
+        .is-target .from { opacity: 0; }
+        .is-target .to { opacity: 1; }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .issue.is-target { animation: lock-on 0.85s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+            .is-target .from { animation: swap-out 0.3s 1.2s ease-in both; }
+            .is-target .to { animation: swap-in 0.3s 1.2s ease-out both; }
+        }
+        @keyframes lock-on {
+            from { outline-color: transparent; outline-offset: 28px; }
+            to { outline-color: var(--stage-lock); outline-offset: 5px; }
+        }
+        @keyframes swap-out { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ---------- stage variant: numbered steps (reset-password flow) ---------- */
+        .steps {
+            display: grid;
+            gap: 10px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+        .step {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 2px 14px;
+            align-items: center;
+            padding: 14px 16px;
+            background: var(--stage-row);
+            border: 1px solid var(--stage-line);
+            border-radius: 12px;
+            opacity: 0.55;
+        }
+        .step-num {
+            grid-row: span 2;
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            border: 1.5px solid var(--stage-line);
+            border-radius: 50%;
+            color: var(--stage-muted);
+            font-size: 0.85rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .step-title { font-weight: 600; font-size: 0.98rem; }
+        .step-text { margin: 0; color: var(--stage-muted); font-size: 0.85rem; line-height: 1.4; }
+        .step.is-done { opacity: 1; }
+        .step.is-done .step-num {
+            background: var(--stage-lock);
+            border-color: var(--stage-lock);
+            color: #0b1220;
+        }
+        .step.is-active {
+            opacity: 1;
+            outline: 2px solid var(--stage-lock);
+            outline-offset: 5px;
+        }
+        .step.is-active .step-num { border-color: var(--stage-lock); color: var(--stage-lock); }
+
+        /* ---------- small screens: the form is the page ---------- */
+        @media (max-width: 900px) {
+            .auth { grid-template-columns: minmax(0, 1fr); }
+            .stage { display: none; }
+            .auth-form { padding: 24px; }
+            h1 { font-size: 1.85rem; }
+        }

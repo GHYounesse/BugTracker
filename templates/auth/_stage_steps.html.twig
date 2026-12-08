@@ -1,0 +1,17 @@
+{# Stage content for the reset-password flow. include with { title: '...', active: 1|2|3 } #}
+{% set steps = [
+    {title: 'Request a link', text: 'Tell us the email on your account.'},
+    {title: 'Check your inbox', text: 'The link stays valid for one hour.'},
+    {title: 'Choose a new password', text: 'Then sign in as usual.'},
+] %}
+<h2 class="stage-title">{{ title }}</h2>
+<ol class="steps">
+  {% for step in steps %}
+  {% set n = loop.index %}
+  <li class="step{{ n < active ? ' is-done' : (n == active ? ' is-active' : '') }}">
+    <span class="step-num">{{ n < active ? '✓' : n }}</span>
+    <span class="step-title">{{ step.title }}</span>
+    <span class="step-text">{{ step.text }}</span>
+  </li>
+  {% endfor %}
+</ol>
