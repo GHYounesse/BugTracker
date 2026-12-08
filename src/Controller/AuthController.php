@@ -5,9 +5,11 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\RegistrationFormType;
 use App\Repository\UserRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,10 +53,19 @@ class AuthController extends AbstractController
                 $userPasswordHasher->hashPassword($user, $form->get('plainPassword')->getData())
             );
 
-            $entityManager->persist($user);
-            $entityManager->flush();
+            try {
+                $entityManager->persist($user);
+                $entityManager->flush();
 
-            return $this->redirectToRoute('app_login');
+                return $this->redirectToRoute('app_login');
+            } catch (UniqueConstraintViolationException $e) {
+                $field = str_contains($e->getMessage(), 'Key (email)') ? 'email' : 'username';
+                $form->get($field)->addError(new FormError(
+                    $field === 'email'
+                        ? 'There is already an account with this email'
+                        : 'There is already an account with this username'
+                ));
+            }
         }
 
         return $this->render('registration/register.html.twig', [
