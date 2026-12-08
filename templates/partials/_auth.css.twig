@@ -416,3 +416,36 @@ html[data-theme="dark"] .auth-card { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
     transform: translate(-50%, -50%);
     pointer-events: none;
 }
+
+/* ---------- password strength meter + live match line (register, reset-password) ---------- */
+.strength {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+}
+.strength span {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line);
+    transition: background-color 0.2s ease;
+}
+.strength[data-level="1"] span:nth-child(-n+1) { background: #e5484d; }
+.strength[data-level="2"] span:nth-child(-n+2) { background: #f5a524; }
+.strength[data-level="3"] span:nth-child(-n+3) { background: #5bb974; }
+.strength[data-level="4"] span { background: #22a355; }
+.strength-label {
+    min-height: 1.2em;
+    margin: 6px 0 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+.match {
+    min-height: 1.2em;
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--muted);
+}
+.match.is-ok { color: var(--alert-success-text); }
+.match.is-bad { color: var(--alert-danger-text); }

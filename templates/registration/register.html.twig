@@ -134,39 +134,7 @@
         @keyframes swap-out { from { opacity: 1; } to { opacity: 0; } }
         @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
 
-        /* ---------- password strength + live match feedback ---------- */
-        .strength {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 4px;
-            margin-top: 8px;
-        }
-        .strength span {
-            height: 4px;
-            border-radius: 999px;
-            background: var(--line);
-            transition: background-color 0.2s ease;
-        }
-        .strength[data-level="1"] span:nth-child(-n+1) { background: #e5484d; }
-        .strength[data-level="2"] span:nth-child(-n+2) { background: #f5a524; }
-        .strength[data-level="3"] span:nth-child(-n+3) { background: #5bb974; }
-        .strength[data-level="4"] span { background: #22a355; }
-        .strength-label {
-            min-height: 1.2em;
-            margin: 6px 0 0;
-            font-size: 0.78rem;
-            color: var(--muted);
-        }
-        .match {
-            min-height: 1.2em;
-            margin: 6px 0 0;
-            font-size: 0.8rem;
-            line-height: 1.4;
-            color: var(--muted);
-        }
-        .match.is-ok { color: var(--alert-success-text); }
-        .match.is-bad { color: var(--alert-danger-text); }
-
+        /* username availability line (meter/match styles are shared in _auth.css.twig) */
         .match.collapsible { min-height: 0; }
         .match.collapsible:empty { display: none; }
         .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -244,8 +212,7 @@
                 </button>
               </div>
               <div class="field-errors">{{ form_errors(registrationForm.plainPassword.first) }}</div>
-              <div class="strength" id="pwStrength" data-level="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-              <p class="strength-label" id="pwStrengthLabel" aria-live="polite"></p>
+              {% include 'partials/_password_strength.html.twig' %}
             </div>
 
             <div class="field-group">
@@ -261,7 +228,7 @@
                 {{ form_errors(registrationForm.plainPassword.second) }}
                 {{ form_errors(registrationForm.plainPassword) }}
               </div>
-              <p class="match" id="pwMatch" role="status" aria-live="polite"></p>
+              {% include 'partials/_password_match.html.twig' %}
             </div>
 
             <button class="btn-login" type="submit" id="registerSubmit">Create account</button>
@@ -319,48 +286,10 @@
 
     {% include 'partials/_theme_toggle_script.js.twig' %}
     {% include 'partials/_password_toggle_script.js.twig' %}
-    <script>
-        (function () {
-            var pw = document.getElementById('{{ registrationForm.plainPassword.first.vars.id }}');
-            var pw2 = document.getElementById('{{ registrationForm.plainPassword.second.vars.id }}');
-            var meter = document.getElementById('pwStrength');
-            var label = document.getElementById('pwStrengthLabel');
-            var names = ['', 'Too weak', 'Fair', 'Good', 'Strong'];
-
-            // Advisory only: the server enforces the 8-character minimum, nothing else.
-            function checkStrength() {
-                var v = pw.value, level = 0;
-                if (v !== '') {
-                    var variety = /[a-z]/.test(v) + /[A-Z]/.test(v) + /\d/.test(v) + /[^A-Za-z0-9]/.test(v);
-                    level = v.length < 8 ? 1 : Math.min(4, Math.max(2, variety + (v.length >= 12 ? 1 : 0)));
-                }
-                meter.dataset.level = level;
-                label.textContent = level === 1 && pw.value.length < 8 ? 'Too short — 8 characters minimum' : names[level];
-            }
-
-            // Step by step: say "keep going" while what's typed is still a prefix of the
-            // password, and only flag a mismatch once it genuinely diverges.
-            function checkMatch() {
-                var a = pw.value, b = pw2.value;
-                match.className = 'match';
-                if (b === '') { match.textContent = ''; return; }
-                if (a === b) {
-                    match.textContent = '✓ Passwords match';
-                    match.classList.add('is-ok');
-                } else if (a.indexOf(b) === 0) {
-                    match.textContent = 'So far so good… ' + (a.length - b.length) + ' more character' + (a.length - b.length === 1 ? '' : 's');
-                } else {
-                    match.textContent = '✗ Doesn’t match the password above';
-                    match.classList.add('is-bad');
-                }
-            }
-
-            pw.addEventListener('input', function () { checkStrength(); checkMatch(); });
-            pw2.addEventListener('input', checkMatch);
-            checkStrength();
-            checkMatch();
-        })();
-    </script>
+    {% include 'partials/_password_feedback.js.twig' with {
+        first_id: registrationForm.plainPassword.first.vars.id,
+        second_id: registrationForm.plainPassword.second.vars.id
+    } %}
     <script>
         // Live username availability. Debounced, cancels in-flight requests, and ignores
         // any answer that arrives after the field has changed. Advisory only: the form's
