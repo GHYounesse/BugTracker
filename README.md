@@ -60,6 +60,8 @@ php bin/console doctrine:migrations:migrate --no-interaction
 
 The database is published on host port **5433** (to avoid clashing with a local PostgreSQL on 5432), and `.env.example` already points `DATABASE_URL` there. `APP_SECRET` ships with a placeholder dev value; set your own random string in `.env` for anything beyond local use.
 
+`docker compose up -d` also starts [Mailpit](https://mailpit.axllent.org/), a local mail catcher: outgoing mail (e.g. password-reset emails) is delivered to `MAILER_DSN=smtp://127.0.0.1:1025` and can be read at **http://localhost:8025**. Nothing is ever sent to real addresses in development.
+
 If your database password contains special characters (`$`, `@`, `%`, etc.), see the note at the bottom of this section before editing `DATABASE_URL` — it's a real gotcha with Symfony's `.env` handling.
 
 ### Run it
