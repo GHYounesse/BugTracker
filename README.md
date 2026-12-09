@@ -74,6 +74,15 @@ php -S 127.0.0.1:8000 -t public
 
 Visit `http://127.0.0.1:8000`, register an account, and log in.
 
+### Demo data
+
+```bash
+php bin/console app:seed-demo-data            # safe to re-run; only adds what's missing
+php bin/console app:seed-demo-data --reset    # wipe what the seeder created, then seed again
+```
+
+Seeds a small team (password `password123` for every account), six projects (one archived), ~30 issues in every status with realistic ages, due dates and priorities, comments with `@mentions`, the status/priority/assignee history, and a notification inbox. Sign in as `amina.k` (project admin) to see the busiest view, or use the `demo.*` accounts (admin, project admin, manager, member and an outsider) to exercise the access rules. They are also listed on the landing page, and the app refuses to deactivate, delete or change them. Run `php bin/console app:notify-due-soon` afterwards to watch the due-soon reminders fire. Dev/test only: the command refuses to run in `prod`.
+
 ### Running it in Docker
 
 `docker compose up --build` brings up the app itself (FrankenPHP, the same
