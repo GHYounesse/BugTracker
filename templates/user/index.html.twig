@@ -119,7 +119,9 @@
                     <td><span class="tag {{ user.active ? 'tag-processed' : 'tag-urgent' }}">{{ user.active ? 'Active' : 'Deactivated' }}</span></td>
                     <td>{{ user.createdAt|date('M j, Y') }}</td>
                     <td>
-                        {% if not isSelf %}
+                        {% if user.demoAccount %}
+                        <span class="muted">Demo account, protected</span>
+                        {% elseif not isSelf %}
                         <div class="user-actions">
                             <form method="post" action="{{ path('user_role', {id: user.id}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('manage-user-' ~ user.id) }}">

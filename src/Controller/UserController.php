@@ -95,6 +95,12 @@ class UserController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
+        if ($user->isDemoAccount()) {
+            $this->addFlash('error', 'The password of a demo account is fixed so everyone can still sign in with it.');
+
+            return $this->redirectToRoute('user_show', ['id' => $user->getId()]);
+        }
+
         $form = $this->createForm(AccountPasswordFormType::class);
         $form->handleRequest($request);
 
@@ -195,6 +201,12 @@ class UserController extends AbstractController
 
         if ($user->getId() === $this->getUser()?->getId()) {
             $this->addFlash('error', 'You cannot change your own role, status or account here.');
+
+            return $this->redirectToRoute('list');
+        }
+
+        if ($user->isDemoAccount()) {
+            $this->addFlash('error', sprintf('%s is a demo account and stays as it is: it cannot be changed, deactivated or deleted.', $user->getUsername()));
 
             return $this->redirectToRoute('list');
         }

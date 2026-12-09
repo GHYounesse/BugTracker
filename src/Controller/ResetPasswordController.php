@@ -81,6 +81,13 @@ class ResetPasswordController extends AbstractController
             return $this->redirectToRoute('app_forgot_password_request');
         }
 
+        if ($user instanceof User && $user->isDemoAccount()) {
+            $this->resetPasswordHelper->removeResetRequest($token);
+            $this->addFlash('reset_password_error', 'This password reset link is invalid or has expired.');
+
+            return $this->redirectToRoute('app_forgot_password_request');
+        }
+
         $form = $this->createForm(ChangePasswordFormType::class);
         $form->handleRequest($request);
 
@@ -107,7 +114,7 @@ class ResetPasswordController extends AbstractController
         $user = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $emailFormData]);
 
         // don't reveal whether a matching account exists - always end up on the same page
-        if (!$user) {
+        if (!$user || $user->isDemoAccount()) {
             return $this->redirectToRoute('app_check_email');
         }
 

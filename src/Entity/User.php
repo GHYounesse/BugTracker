@@ -12,6 +12,7 @@ use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
+use App\Security\DemoAccounts;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -285,6 +286,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         $this->active = $active;
 
         return $this;
+    }
+
+    public function isDemoAccount(): bool
+    {
+        return DemoAccounts::isDemo($this->username);
     }
 
     public function isAdmin(): bool
