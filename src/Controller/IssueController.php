@@ -17,6 +17,7 @@ use App\Repository\IssueActivityRepository;
 use App\Repository\IssueRepository;
 use App\Repository\ProjectMemberRepository;
 use App\Repository\UserRepository;
+use App\Security\DemoAccounts;
 use App\Security\Voter\IssueVoter;
 use App\Service\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -74,7 +75,7 @@ class IssueController extends AbstractController
     }
 
     #[Route('/', name: 'app_home')]
-    public function index(Request $request, EntityManagerInterface $entityManager)
+    public function index(Request $request, EntityManagerInterface $entityManager, UserRepository $users)
     {
         if ($this->getUser()) {
             $user = $this->getUser();
@@ -166,9 +167,12 @@ class IssueController extends AbstractController
                 'overdueCount' => $overdueCount,
                 'unassignedCount' => $unassignedCount,
             ]);
-        } else {
-            return $this->redirectToRoute('app_login');
         }
+        return $this->render('landing/index.html.twig', [
+            'demoUsers' => $users->findActiveDemoUsers(),
+            'demoAccounts' => DemoAccounts::ACCOUNTS,
+            'demoPassword' => DemoAccounts::PASSWORD,
+        ]);
     }
 
     #[Route('/issue/{id}', name: 'issue_show', methods: ['GET'])]

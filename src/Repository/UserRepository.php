@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\User;
+use App\Security\DemoAccounts;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
@@ -40,6 +41,20 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         if ($flush) {
             $this->getEntityManager()->flush();
         }
+    }
+
+    /**
+     * The demo accounts that exist and are active, in the order DemoAccounts lists them.
+     *
+     * @return User[]
+     */
+    public function findActiveDemoUsers(): array
+    {
+        $order = array_flip(array_keys(DemoAccounts::ACCOUNTS));
+        $users = $this->findBy(['username' => array_keys($order), 'active' => true]);
+        usort($users, static fn (User $a, User $b) => $order[$a->getUsername()] <=> $order[$b->getUsername()]);
+
+        return $users;
     }
 
     /**

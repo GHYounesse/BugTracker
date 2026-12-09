@@ -17,18 +17,20 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
+use App\Security\DemoAccounts;
 
 class AuthController extends AbstractController
 {
     #[Route('/login', name: 'app_login')]
-    public function login(AuthenticationUtils $authenticationUtils): Response
+    public function login(AuthenticationUtils $authenticationUtils, Request $request): Response
     {
         if ($this->getUser()) {
             return $this->redirectToRoute('app_home');
         }
 
         return $this->render('login/index.html.twig', [
-            'last_username' => $authenticationUtils->getLastUsername(),
+            'last_username' => $authenticationUtils->getLastUsername()
+                ?: (DemoAccounts::isDemo($request->query->getString('demo')) ? $request->query->getString('demo') : ''),
             'error' => $authenticationUtils->getLastAuthenticationError(),
         ]);
     }

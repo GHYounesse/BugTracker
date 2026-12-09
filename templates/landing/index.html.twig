@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BugTracker · Every bug gets an owner</title>
+    <meta name="description" content="A self-hosted bug tracker. Report issues, move them through a clear status workflow, assign an owner, and keep the whole conversation on the issue.">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+    <style>
+        {# tokens, font, base reset, brand and the theme toggle - shared with the auth pages #}
+        {% include 'partials/_auth.css.twig' %}
+
+        /* ============ landing page ============ */
+        .lp { overflow-x: clip; }
+        .lp-wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+
+        /* ---------- nav ---------- */
+        .lp-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-block: 22px;
+        }
+        .lp-nav-links { display: flex; align-items: center; gap: 8px; }
+        .lp-link {
+            padding: 9px 14px;
+            border-radius: 10px;
+            color: var(--ink);
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+        }
+        .lp-link:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+
+        .lp-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 0 22px;
+            border: 1px solid var(--signal);
+            border-radius: 12px;
+            background: var(--signal);
+            color: #fff;
+            font: inherit;
+            font-size: 0.98rem;
+            font-weight: 650;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        .lp-btn:hover { background: var(--signal-hover); border-color: var(--signal-hover); color: #fff; }
+        .lp-btn:active { transform: translateY(1px); }
+        .lp-btn-quiet {
+            background: transparent;
+            border-color: var(--line);
+            color: var(--ink);
+        }
+        .lp-btn-quiet:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: var(--muted); color: var(--ink); }
+        .lp-btn-small { min-height: 40px; padding: 0 16px; font-size: 0.92rem; }
+        .lp :is(a, button):focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+        /* ---------- hero ---------- */
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+            gap: clamp(32px, 5vw, 72px);
+            align-items: center;
+            padding-block: clamp(32px, 6vw, 80px) clamp(56px, 8vw, 112px);
+        }
+        .hero h1 {
+            max-width: 12ch;
+            margin: 0 0 24px;
+            font-size: clamp(2.7rem, 6.4vw, 5.2rem);
+            line-height: 0.98;
+            font-weight: 650;
+            letter-spacing: -0.045em;
+        }
+        .hero-lede {
+            max-width: 34rem;
+            margin: 0 0 32px;
+            color: var(--muted);
+            font-size: 1.12rem;
+            line-height: 1.6;
+        }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .hero-note { margin: 18px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+        /* ---------- demo stage (the dark panel from the login page, with a working issue in it) ---------- */
+        .stage-demo {
+            position: relative;
+            display: grid;
+            place-items: center;
+            align-self: stretch;
+            min-height: 440px;
+            padding: clamp(24px, 4vw, 56px);
+            overflow: hidden;
+            border-radius: 28px;
+            background: var(--stage-bg);
+            color: var(--stage-ink);
+        }
+        .demo-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: min(125%, 760px);
+            height: auto;
+            transform: translate(-50%, -50%);
+            color: var(--stage-ring);
+            pointer-events: none;
+        }
+        .demo-card {
+            position: relative;
+            width: 100%;
+            max-width: 31rem;
+            padding: 22px 22px 20px;
+            background: color-mix(in srgb, var(--stage-bg) 80%, #fff 6%);
+            border: 1px solid var(--stage-line);
+            border-radius: 16px;
+            outline: 2px solid var(--stage-lock);
+            outline-offset: 6px;
+        }
+        .demo-card.is-locking { animation: lock-on 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+        @keyframes lock-on {
+            from { outline-color: transparent; outline-offset: 30px; }
+            to { outline-color: var(--stage-lock); outline-offset: 6px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .demo-card.is-locking { animation: none; } }
+
+        .demo-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .demo-head .dot { width: 9px; height: 9px; border-radius: 50%; background: #ff6b6b; }
+        .demo-key { color: var(--stage-muted); font-size: 0.85rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+        .pill {
+            margin-left: auto;
+            padding: 3px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 650;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .pill[data-status="new"] { background: rgba(110, 168, 255, 0.16); color: #9cc2ff; }
+        .pill[data-status="accepted"] { background: rgba(59, 130, 246, 0.22); color: #93c5fd; }
+        .pill[data-status="confirmed"] { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+        .pill[data-status="assigned"] { background: rgba(34, 211, 238, 0.18); color: #67e8f9; }
+        .pill[data-status="processed"] { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+        .pill[data-status="closed"] { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+        .demo-title { margin: 0 0 14px; font-size: 1.28rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; }
+        .demo-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 20px; color: var(--stage-muted); font-size: 0.86rem; }
+        .demo-meta b { color: var(--stage-ink); font-weight: 600; }
+
+        .flow {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 5px;
+            margin: 0 0 18px;
+            padding: 0;
+            list-style: none;
+        }
+        .flow li {
+            display: grid;
+            gap: 7px;
+            color: var(--stage-muted);
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-align: center;
+            transition: color 0.25s ease;
+        }
+        .flow li::before {
+            content: "";
+            height: 5px;
+            border-radius: 999px;
+            background: var(--stage-line);
+            transition: background-color 0.3s ease;
+        }
+        .flow li.is-done { color: var(--stage-ink); }
+        .flow li.is-done::before { background: var(--stage-lock); }
+        .flow li.is-current { color: var(--stage-ink); }
+        .flow li.is-current::before { background: var(--stage-lock); box-shadow: 0 0 0 3px rgba(110, 168, 255, 0.25); }
+
+        .demo-action { width: 100%; }
+        .feed { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+        .feed li {
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+            justify-content: space-between;
+            color: var(--stage-muted);
+            font-size: 0.86rem;
+            line-height: 1.4;
+        }
+        .feed li b { color: var(--stage-ink); font-weight: 600; }
+        .feed time { flex: none; font-size: 0.78rem; }
+        .feed li.is-new { animation: feed-in 0.35s ease both; }
+        @keyframes feed-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .feed li.is-new { animation: none; } }
+
+        /* ---------- feature rows ---------- */
+        .rows { padding-block: clamp(24px, 4vw, 48px) clamp(40px, 6vw, 80px); }
+        .rows-intro {
+            max-width: 40rem;
+            margin: 0 0 clamp(36px, 5vw, 64px);
+            font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+            line-height: 1.12;
+            font-weight: 650;
+            letter-spacing: -0.035em;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: clamp(28px, 6vw, 88px);
+            align-items: center;
+            padding-block: clamp(28px, 4vw, 52px);
+            border-top: 1px solid var(--line);
+        }
+        .row:nth-of-type(even) .row-copy { order: 2; }
+        .row h3 { margin: 0 0 12px; font-size: clamp(1.4rem, 2.4vw, 1.85rem); line-height: 1.15; font-weight: 650; letter-spacing: -0.03em; }
+        .row p { max-width: 30rem; margin: 0; color: var(--muted); font-size: 1.04rem; line-height: 1.62; }
+
+        .frag {
+            display: grid;
+            gap: 10px;
+            padding: 20px;
+            background: var(--surface-solid);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            font-size: 0.92rem;
+        }
+        .frag-line { display: flex; align-items: center; gap: 12px; line-height: 1.4; }
+        .frag-line time { margin-left: auto; flex: none; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+        .avatar-s {
+            flex: none;
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--signal) 14%, transparent);
+            color: var(--signal);
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .frag em { font-style: normal; font-weight: 650; color: var(--link); }
+        .frag-comment {
+            padding: 14px 16px;
+            background: color-mix(in srgb, var(--ink) 4%, transparent);
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+        .frag-note {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 14px 16px;
+            background: color-mix(in srgb, var(--signal) 8%, var(--surface-solid));
+            border: 1px solid color-mix(in srgb, var(--signal) 30%, var(--line));
+            border-radius: 12px;
+            line-height: 1.45;
+        }
+        .frag-note .unread { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--signal); }
+        .frag-note small { display: block; margin-top: 4px; color: var(--muted); font-size: 0.82rem; }
+
+        .due-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+        .due-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .chip {
+            margin-left: auto;
+            flex: none;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 650;
+        }
+        .chip-late { background: var(--alert-danger-bg); color: var(--alert-danger-text); }
+        .chip-soon { background: var(--alert-warning-bg); color: var(--alert-warning-text); }
+        .chip-later { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--muted); }
+
+        .role { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+        .role b { font-size: 0.98rem; }
+        .role span { color: var(--muted); line-height: 1.45; }
+        .role:nth-child(2) { margin-left: 14px; }
+        .role:nth-child(3) { margin-left: 28px; }
+
+        .also { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 28px 0 0; border-top: 1px solid var(--line); list-style: none; }
+        .also li {
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: var(--surface-solid);
+            font-size: 0.92rem;
+            font-weight: 550;
+        }
+
+        /* ---------- demo seats ---------- */
+        .try { padding-block: clamp(40px, 6vw, 88px) 0; }
+        .try h2 { margin: 0 0 12px; max-width: 20ch; font-size: clamp(1.8rem, 3.4vw, 2.7rem); line-height: 1.08; font-weight: 650; letter-spacing: -0.035em; }
+        .try-lede { max-width: 38rem; margin: 0 0 28px; color: var(--muted); font-size: 1.04rem; line-height: 1.62; }
+        .seat {
+            display: grid;
+            grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--surface-solid);
+            overflow: hidden;
+        }
+        .seat-tabs { display: flex; flex-direction: column; padding: 10px; gap: 2px; border-right: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 3%, transparent); }
+        .seat-tab {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 0;
+            border-radius: 12px;
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .seat-tab b { display: block; font-size: 0.98rem; font-weight: 600; }
+        .seat-tab small { display: block; margin-top: 1px; font-size: 0.82rem; }
+        .seat-tab:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+        .seat-tab[aria-selected="true"] { color: var(--ink); background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px color-mix(in srgb, var(--ink) 40%, transparent); }
+        .seat-tab:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+        .seat-bars { display: grid; grid-template-columns: repeat(4, 5px); gap: 3px; align-items: end; }
+        .seat-bars i { height: 14px; border-radius: 2px; background: var(--line); }
+        .seat-bars i:nth-child(1) { height: 7px; } .seat-bars i:nth-child(2) { height: 10px; } .seat-bars i:nth-child(3) { height: 12px; }
+        .seat-bars i.on { background: var(--signal); }
+
+        .seat-panel { display: grid; gap: 22px; align-content: start; padding: clamp(22px, 3.4vw, 38px); animation: seat-in 0.22s ease both; }
+        .seat-panel[hidden] { display: none; }
+        @keyframes seat-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .seat-head h3 { margin: 0 0 6px; font-size: clamp(1.4rem, 2.6vw, 1.9rem); line-height: 1.1; font-weight: 650; letter-spacing: -0.03em; }
+        .seat-head p { margin: 0; color: var(--muted); font-size: 1.02rem; }
+        .seat-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .seat-col { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); }
+        .seat-col h4 { margin: 0 0 10px; font-size: 0.92rem; font-weight: 650; }
+        .seat-col ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 0.95rem; line-height: 1.4; }
+        .seat-col li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); }
+        .seat-col li::before { font-weight: 700; }
+        .seat-can li::before { content: "✓"; color: var(--alert-success-text); }
+        .seat-cant { background: color-mix(in srgb, var(--ink) 3%, transparent); }
+        .seat-cant li { color: var(--muted); }
+        .seat-cant li::before { content: "–"; color: var(--muted); }
+        .seat-try { margin: 0; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--signal) 10%, transparent); font-size: 0.95rem; line-height: 1.45; }
+        .seat-login { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding-top: 22px; border-top: 1px solid var(--line); }
+        .seat-creds { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+        .seat-creds li { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; }
+        .seat-creds span { color: var(--muted); }
+        .seat-creds code { font-size: 0.92rem; font-weight: 600; }
+        .seat-copy { padding: 5px 10px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .seat-copy:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+        .seat-copy:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+        .seat-login .lp-btn { margin-left: auto; }
+        @media (max-width: 760px) {
+            .seat { grid-template-columns: minmax(0, 1fr); }
+            .seat-tabs { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+            .seat-tab { flex: none; grid-template-columns: auto auto; padding: 10px 12px; }
+            .seat-tab small { display: none; }
+            .seat-tab b { font-size: 0.9rem; white-space: nowrap; }
+            .seat-cols { grid-template-columns: minmax(0, 1fr); }
+            .seat-login .lp-btn { margin-left: 0; width: 100%; justify-content: center; }
+        }
+        @media (prefers-reduced-motion: reduce) { .seat-panel { animation: none; } }
+
+        /* ---------- self-host band ---------- */
+        .band {
+            margin-block: clamp(24px, 4vw, 48px);
+            padding: clamp(28px, 5vw, 64px);
+            border: 1px solid var(--stage-line);
+            border-radius: 28px;
+            background: var(--stage-bg);
+            color: var(--stage-ink);
+        }
+        .band-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            gap: clamp(28px, 5vw, 72px);
+            align-items: center;
+        }
+        .band h2 { margin: 0 0 14px; font-size: clamp(1.8rem, 3.4vw, 2.7rem); line-height: 1.08; font-weight: 650; letter-spacing: -0.035em; }
+        .band p { max-width: 28rem; margin: 0 0 22px; color: var(--stage-muted); font-size: 1.04rem; line-height: 1.62; }
+        .band ul { display: grid; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; color: var(--stage-ink); font-size: 0.98rem; }
+        .band li::before { content: "✓"; display: inline-block; width: 1.5em; color: var(--stage-lock); font-weight: 700; }
+        .band .lp-btn-quiet { border-color: var(--stage-line); color: var(--stage-ink); }
+        .band .lp-btn-quiet:hover { background: var(--stage-row); border-color: var(--stage-muted); color: var(--stage-ink); }
+        .code {
+            margin: 0;
+            padding: 22px 24px;
+            overflow-x: auto;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--stage-line);
+            border-radius: 16px;
+            font: 0.86rem/1.9 ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+            color: #cfe0ff;
+        }
+        .code .c { color: var(--stage-muted); }
+
+        /* ---------- closing call ---------- */
+        .final { padding-block: clamp(56px, 9vw, 120px); text-align: center; }
+        .final h2 { margin: 0 auto 28px; max-width: 16ch; font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1; font-weight: 650; letter-spacing: -0.04em; }
+        .final .hero-actions { justify-content: center; }
+
+        .lp-foot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 24px;
+            padding-block: 28px 40px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+        .lp-foot a { color: var(--link); text-decoration: none; font-weight: 600; }
+        .lp-foot a:hover { text-decoration: underline; }
+        .lp-foot .brand span { font-size: 1.05rem; color: var(--ink); }
+        .lp-foot .brand img { width: 30px; height: 30px; }
+
+        /* ---------- responsive ---------- */
+        @media (max-width: 960px) {
+            .hero { grid-template-columns: minmax(0, 1fr); }
+            .hero h1 { max-width: 14ch; }
+            .row, .band-grid { grid-template-columns: minmax(0, 1fr); }
+            .row:nth-of-type(even) .row-copy { order: 0; }
+        }
+        @media (max-width: 560px) {
+            .lp-wrap { width: min(1180px, 100% - 32px); }
+            .lp-nav-links .lp-link { display: none; }
+            .demo-card { padding: 18px 16px; }
+            /* too narrow for six labels in a row: two rows of three */
+            .flow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 6px; }
+            .flow li { font-size: 0.74rem; }
+            .role:nth-child(2), .role:nth-child(3) { margin-left: 0; }
+        }
+    </style>
+    {% include 'partials/_auth_theme_init.js.twig' %}
+  </head>
+  <body>
+    <div class="lp">
+      <div class="lp-wrap">
+        <header class="lp-nav">
+          <div class="brand">
+            <img src="{{ asset('images/logo.png') }}" alt="">
+            <span>BugTracker</span>
+          </div>
+          <nav class="lp-nav-links" aria-label="Account">
+            <a class="lp-link" href="{{ path('app_login') }}">Sign in</a>
+            <a class="lp-btn lp-btn-small" href="{{ path('app_register') }}">Create account</a>
+          </nav>
+        </header>
+
+        <main>
+          <section class="hero">
+            <div>
+              <h1>Bugs get fixed when someone owns them.</h1>
+              <p class="hero-lede">BugTracker gives every issue a status, an owner and a thread, so nothing sits in a spreadsheet while everyone assumes it is somebody else's job.</p>
+              <div class="hero-actions">
+                <a class="lp-btn" href="{{ path('app_register') }}">Create account</a>
+                <a class="lp-btn lp-btn-quiet" href="{{ path('app_login') }}">Sign in</a>
+              </div>
+              <p class="hero-note">Self-hosted and MIT licensed. Your issues stay on your server.</p>
+            </div>
+
+            <div class="stage-demo">
+              <svg class="demo-ring" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" aria-hidden="true">
+                <path d="M335.84 166.13A140 140 0 0 0 233.87 64.16"></path>
+                <path d="M166.13 64.16A140 140 0 0 0 64.16 166.13"></path>
+                <path d="M64.16 233.87A140 140 0 0 0 166.13 335.84"></path>
+                <path d="M233.87 335.84A140 140 0 0 0 335.84 233.87"></path>
+                <path d="M200 30V70M330 200H370M200 330V370M30 200H70"></path>
+              </svg>
+
+              <div class="demo-card is-locking" id="demo">
+                <div class="demo-head">
+                  <span class="dot" aria-hidden="true"></span>
+                  <span class="demo-key">BUG-214</span>
+                  <span class="pill" id="demoPill" data-status="new">New</span>
+                </div>
+                <h2 class="demo-title">Checkout button ignores taps on iOS</h2>
+                <p class="demo-meta">
+                  <span>Reported by <b>Tom Weber</b></span>
+                  <span>Assigned to <b id="demoWho">nobody yet</b></span>
+                  <span>Priority <b>High</b></span>
+                </p>
+
+                <ol class="flow" id="demoFlow" aria-label="Status">
+                  <li class="is-current">New</li>
+                  <li>Accepted</li>
+                  <li>Confirmed</li>
+                  <li>Assigned</li>
+                  <li>Processed</li>
+                  <li>Closed</li>
+                </ol>
+
+                <button type="button" class="lp-btn demo-action" id="demoAction">Accept issue</button>
+
+                <ul class="feed" id="demoFeed" aria-live="polite" aria-label="Activity">
+                  <li><span><b>Tom Weber</b> reported this</span><time>Just now</time></li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="rows" aria-labelledby="rows-title">
+            <h2 class="rows-intro" id="rows-title">Everything about an issue stays on the issue.</h2>
+
+            <article class="row">
+              <div class="row-copy">
+                <h3>Every change has an author</h3>
+                <p>Status, priority and assignee changes are logged with who made them and when. Open any issue and the story of how it got here is already written.</p>
+              </div>
+              <div class="frag" aria-hidden="true">
+                <div class="frag-line"><span class="avatar-s">A</span><span><b>Amina Khalil</b> assigned this to <em>priya.s</em></span><time>Nov 27</time></div>
+                <div class="frag-line"><span class="avatar-s">P</span><span><b>Priya Shah</b> raised priority from normal to <em>high</em></span><time>Nov 28</time></div>
+                <div class="frag-line"><span class="avatar-s">P</span><span><b>Priya Shah</b> moved status from assigned to <em>processed</em></span><time>Dec 2</time></div>
+              </div>
+            </article>
+
+            <article class="row">
+              <div class="row-copy">
+                <h3>Mention someone and they hear about it</h3>
+                <p>Discuss the fix in comments, attach screenshots, and tag a teammate with @username. They get a notification that links straight to the thread, so questions do not get lost in chat.</p>
+              </div>
+              <div class="frag" aria-hidden="true">
+                <div class="frag-comment"><b>Yuki Tanaka</b><br><em>@amina.k</em> two of our biggest customers hit this daily. Worth prioritising before quarter end.</div>
+                <div class="frag-note">
+                  <span class="unread"></span>
+                  <span><b>Yuki Tanaka</b> mentioned you in <em>#32 Dashboard takes 8 s to load</em><small>Moving the invoice summary into SQL should cut it to under a second.</small></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="row">
+              <div class="row-copy">
+                <h3>Due dates that do the nagging</h3>
+                <p>Set a due date and the dashboard counts what is overdue. The assignee is reminded the day before, so deadlines stop depending on someone remembering to look.</p>
+              </div>
+              <div class="frag" aria-hidden="true">
+                <div class="due-row"><span>Dashboard takes 8 s to load</span><span class="chip chip-late">Overdue 1 day</span></div>
+                <div class="due-row"><span>Avatar upload fails above 5 MB</span><span class="chip chip-soon">Due in 10 hours</span></div>
+                <div class="due-row"><span>Export invoice history as CSV</span><span class="chip chip-later">Due in 2 weeks</span></div>
+              </div>
+            </article>
+
+            <article class="row">
+              <div class="row-copy">
+                <h3>Roles that match how teams work</h3>
+                <p>Each project has its own members and its own roles, so contractors see one project and your leads see all of them. Private issues stay private.</p>
+              </div>
+              <div class="frag" aria-hidden="true">
+                <div class="role"><b>Member</b><span>Sees every issue in the project and edits the ones they reported or own.</span></div>
+                <div class="role"><b>Manager</b><span>Triages and edits any issue, and updates project details.</span></div>
+                <div class="role"><b>Admin</b><span>Also adds and removes members, and can delete the project.</span></div>
+              </div>
+            </article>
+
+            <ul class="also" aria-label="Also included">
+              <li>Priority and severity</li>
+              <li>File attachments with image previews</li>
+              <li>Projects and categories</li>
+              <li>Search and filters</li>
+              <li>REST API</li>
+              <li>Light and dark theme</li>
+            </ul>
+          </section>
+
+          {% if demoUsers %}
+          <section class="try" aria-labelledby="try-title">
+            <h2 id="try-title">See it from every seat.</h2>
+            <p class="try-lede">Five sample accounts, one for each level of access. Pick a seat to see what it can do, then sign in as it.</p>
+
+            <div class="seat" id="seats">
+              <div class="seat-tabs" role="tablist" aria-label="Demo accounts" aria-orientation="vertical">
+                {% for user in demoUsers %}{% set account = demoAccounts[user.username] %}
+                <button type="button" class="seat-tab" role="tab" id="seat-tab-{{ loop.index }}" aria-controls="seat-panel-{{ loop.index }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" tabindex="{{ loop.first ? '0' : '-1' }}">
+                  <span><b>{{ account.role }}</b><small>{{ user.displayName ?: user.username }}</small></span>
+                  <span class="seat-bars" aria-hidden="true">{% for n in 1..4 %}<i{{ n <= account.level ? ' class="on"' : '' }}></i>{% endfor %}</span>
+                </button>
+                {% endfor %}
+              </div>
+
+              {% for user in demoUsers %}{% set account = demoAccounts[user.username] %}
+              <div class="seat-panel" role="tabpanel" id="seat-panel-{{ loop.index }}" aria-labelledby="seat-tab-{{ loop.index }}"{{ loop.first ? '' : ' hidden' }}>
+                <div class="seat-head">
+                  <h3>{{ user.displayName ?: user.username }}</h3>
+                  <p>{{ account.about }}</p>
+                </div>
+                <div class="seat-cols">
+                  <div class="seat-col seat-can">
+                    <h4>Can</h4>
+                    <ul>{% for item in account.can %}<li>{{ item }}</li>{% endfor %}</ul>
+                  </div>
+                  <div class="seat-col seat-cant">
+                    <h4>Cannot</h4>
+                    <ul>{% for item in account.cannot %}<li>{{ item }}</li>{% endfor %}</ul>
+                  </div>
+                </div>
+                <p class="seat-try"><b>Try this:</b> {{ account.tryIt }}</p>
+                <div class="seat-login">
+                  <ul class="seat-creds">
+                    <li><span>Username</span><code>{{ user.username }}</code><button type="button" class="seat-copy" data-copy="{{ user.username }}">Copy</button></li>
+                    <li><span>Password</span><code>{{ demoPassword }}</code><button type="button" class="seat-copy" data-copy="{{ demoPassword }}">Copy</button></li>
+                  </ul>
+                  <a class="lp-btn" href="{{ path('app_login', {demo: user.username}) }}">Sign in as {{ account.role|lower }}</a>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            <noscript><style>.seat-panel[hidden] { display: grid; }</style></noscript>
+          </section>
+          {% endif %}
+
+          <section class="band" aria-labelledby="host-title">
+            <div class="band-grid">
+              <div>
+                <h2 id="host-title">Run it on your own machine.</h2>
+                <p>BugTracker is a Symfony app with a PostgreSQL database. Start the database with Docker, run the migrations, and you are tracking bugs.</p>
+                <ul>
+                  <li>Symfony 7.4 LTS and PostgreSQL 15</li>
+                  <li>REST API for issues and projects</li>
+                  <li>MIT licence: free to use and change</li>
+                </ul>
+                <a class="lp-btn lp-btn-quiet" href="https://github.com/GHYounesse/BugTracker" rel="noopener">View on GitHub</a>
+              </div>
+<pre class="code" aria-label="Install commands"><span class="c"># get the code and its dependencies</span>
+git clone https://github.com/GHYounesse/BugTracker.git
+cd BugTracker &amp;&amp; composer install
+cp .env.example .env
+
+<span class="c"># start PostgreSQL and the local mail catcher</span>
+docker compose up -d
+php bin/console doctrine:migrations:migrate
+
+<span class="c"># optional: a demo team with realistic issues</span>
+php bin/console app:seed-demo-data
+
+<span class="c"># run it, then open http://127.0.0.1:8000</span>
+php -S 127.0.0.1:8000 -t public</pre>
+            </div>
+          </section>
+
+          <section class="final">
+            <h2>Give your next bug an owner.</h2>
+            <div class="hero-actions">
+              <a class="lp-btn" href="{{ path('app_register') }}">Create account</a>
+              <a class="lp-btn lp-btn-quiet" href="{{ path('app_login') }}">Sign in</a>
+            </div>
+          </section>
+        </main>
+
+        <footer class="lp-foot">
+          <div class="brand">
+            <img src="{{ asset('images/logo.png') }}" alt="">
+            <span>BugTracker</span>
+          </div>
+          <span>MIT licensed. <a href="https://github.com/GHYounesse/BugTracker" rel="noopener">Source on GitHub</a></span>
+        </footer>
+      </div>
+    </div>
+
+    {% include 'partials/_theme_toggle.html.twig' %}
+    {% include 'partials/_theme_toggle_script.js.twig' %}
+    <script>
+        (function () {
+            var root = document.getElementById('seats');
+            if (!root) { return; }
+            var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+
+            function select(tab, focus) {
+                tabs.forEach(function (t) {
+                    var on = t === tab;
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    t.tabIndex = on ? 0 : -1;
+                    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+                });
+                if (focus) { tab.focus(); }
+                // on phones the tabs scroll sideways: keep the chosen one in view
+                tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+
+            tabs.forEach(function (tab, i) {
+                tab.addEventListener('click', function () { select(tab, false); });
+                tab.addEventListener('keydown', function (e) {
+                    var step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+                    if (step) { e.preventDefault(); select(tabs[(i + step + tabs.length) % tabs.length], true); }
+                    if (e.key === 'Home') { e.preventDefault(); select(tabs[0], true); }
+                    if (e.key === 'End') { e.preventDefault(); select(tabs[tabs.length - 1], true); }
+                });
+            });
+
+            root.addEventListener('click', function (e) {
+                var btn = e.target.closest('.seat-copy');
+                if (!btn || !navigator.clipboard) { return; }
+                navigator.clipboard.writeText(btn.dataset.copy).then(function () {
+                    btn.textContent = 'Copied';
+                    setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+                });
+            });
+        })();
+    </script>
+    <script>
+        // The hero demo: one issue moves through the same statuses the app uses.
+        // Nothing here is stored - it only shows what the workflow feels like.
+        (function () {
+            var card = document.getElementById('demo');
+            var pill = document.getElementById('demoPill');
+            var who = document.getElementById('demoWho');
+            var flow = document.querySelectorAll('#demoFlow li');
+            var feed = document.getElementById('demoFeed');
+            var button = document.getElementById('demoAction');
+
+            var statuses = ['new', 'accepted', 'confirmed', 'assigned', 'processed', 'closed'];
+            var labels = ['New', 'Accepted', 'Confirmed', 'Assigned', 'Processed', 'Closed'];
+            // the button always names the step it will take next
+            var next = ['Accept issue', 'Confirm issue', 'Assign to Priya', 'Mark as processed', 'Close issue', 'Start over'];
+            var events = [
+                null,
+                ['Amina Khalil', 'accepted this'],
+                ['Amina Khalil', 'confirmed this'],
+                ['Amina Khalil', 'assigned this to Priya Shah'],
+                ['Priya Shah', 'marked this as processed'],
+                ['Amina Khalil', 'closed this']
+            ];
+            var step = 0;
+
+            function line(name, text) {
+                var li = document.createElement('li');
+                li.className = 'is-new';
+                var span = document.createElement('span');
+                var b = document.createElement('b');
+                b.textContent = name;
+                span.appendChild(b);
+                span.appendChild(document.createTextNode(' ' + text));
+                var time = document.createElement('time');
+                time.textContent = 'Just now';
+                li.appendChild(span);
+                li.appendChild(time);
+                return li;
+            }
+
+            function render() {
+                pill.textContent = labels[step];
+                pill.dataset.status = statuses[step];
+                who.textContent = step >= 3 ? 'Priya Shah' : 'nobody yet';
+                flow.forEach(function (item, i) {
+                    item.className = i < step ? 'is-done' : (i === step ? 'is-current' : '');
+                });
+                button.textContent = next[step];
+                // replay the lock-on ring so the eye follows the change
+                card.classList.remove('is-locking');
+                void card.offsetWidth;
+                card.classList.add('is-locking');
+            }
+
+            button.addEventListener('click', function () {
+                if (step === statuses.length - 1) {
+                    step = 0;
+                    feed.textContent = '';
+                    feed.appendChild(line('Tom Weber', 'reported this'));
+                    render();
+                    return;
+                }
+                step += 1;
+                feed.insertBefore(line(events[step][0], events[step][1]), feed.firstChild);
+                // keep the feed short: reported line + the latest three changes
+                while (feed.children.length > 4) { feed.removeChild(feed.lastChild); }
+                render();
+            });
+        })();
+    </script>
+  </body>
+</html>
