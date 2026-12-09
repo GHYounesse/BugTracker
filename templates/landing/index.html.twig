@@ -450,8 +450,10 @@
       <div class="lp-wrap">
         <header class="lp-nav">
           <div class="brand">
-            <img src="{{ asset('images/logo.png') }}" alt="">
-            <span>BugTracker</span>
+            <a href="{{ path('app_home') }}">
+              <img src="{{ asset('images/logo.png') }}" alt="">
+              <span>BugTracker</span>
+            </a>
           </div>
           <nav class="lp-nav-links" aria-label="Account">
             <a class="lp-link" href="{{ path('app_login') }}">Sign in</a>
@@ -660,8 +662,10 @@ php -S 127.0.0.1:8000 -t public</pre>
 
         <footer class="lp-foot">
           <div class="brand">
-            <img src="{{ asset('images/logo.png') }}" alt="">
-            <span>BugTracker</span>
+            <a href="{{ path('app_home') }}">
+              <img src="{{ asset('images/logo.png') }}" alt="">
+              <span>BugTracker</span>
+            </a>
           </div>
           <span>MIT licensed. <a href="https://github.com/GHYounesse/BugTracker" rel="noopener">Source on GitHub</a></span>
         </footer>
