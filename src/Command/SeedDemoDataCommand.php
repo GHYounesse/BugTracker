@@ -364,27 +364,47 @@ class SeedDemoDataCommand extends Command
         private EntityManagerInterface $em,
         private UserPasswordHasherInterface $passwordHasher,
         #[Autowire('%kernel.environment%')] private string $environment,
+        #[Autowire('%env(bool:DEMO_MODE)%')] private bool $demoMode,
+        #[Autowire('%app.uploads_dir%')] private string $uploadsDir,
     ) {
         parent::__construct();
     }
 
     protected function configure(): void
     {
-        $this->addOption('reset', null, InputOption::VALUE_NONE, 'Delete everything this seeder creates (its users, projects, issues, comments, activity, notifications) before seeding again');
+        $this
+            ->addOption('reset', null, InputOption::VALUE_NONE, 'Delete everything this seeder creates (its users, projects, issues, comments, activity, notifications) before seeding again')
+            ->addOption('wipe-all', null, InputOption::VALUE_NONE, 'Delete ALL accounts, projects, issues and uploaded files, then seed again (only with DEMO_MODE=1; for a public demo site)')
+            ->addOption('yes', 'y', InputOption::VALUE_NONE, 'Do not ask for confirmation (for scheduled runs)')
+        ;
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
 
-        if ($this->environment === 'prod') {
-            $io->error('Refusing to seed demo data in the prod environment.');
+        if ($this->environment === 'prod' && !$this->demoMode) {
+            $io->error('Refusing to seed demo data in the prod environment. On a public demo site only, set DEMO_MODE=1.');
 
             return Command::FAILURE;
         }
 
-        if ($input->getOption('reset')) {
-            if (!$io->confirm('This deletes the seeded users, projects and all their issues, comments, activity and notifications. Continue?', false)) {
+        $assumeYes = (bool) $input->getOption('yes');
+
+        if ($input->getOption('wipe-all')) {
+            if (!$this->demoMode) {
+                $io->error('--wipe-all deletes every account, project and issue, so it only runs when DEMO_MODE=1 is set. Nothing was deleted.');
+
+                return Command::FAILURE;
+            }
+            if (!$assumeYes && !$io->confirm('This deletes ALL accounts, projects, issues, comments, notifications and uploaded files. Continue?', false)) {
+                $io->warning('Aborted, nothing was deleted.');
+
+                return Command::SUCCESS;
+            }
+            $this->wipeAll($io);
+        } elseif ($input->getOption('reset')) {
+            if (!$assumeYes && !$io->confirm('This deletes the seeded users, projects and all their issues, comments, activity and notifications. Continue?', false)) {
                 $io->warning('Aborted, nothing was deleted.');
 
                 return Command::SUCCESS;
@@ -413,6 +433,39 @@ class SeedDemoDataCommand extends Command
     }
 
     // ------------------------------------------------------------------ reset
+
+    /**
+     * Empties every table the app owns (accounts people registered, their projects and issues,
+     * password-reset requests, ...) and the uploaded files. The migration history and the queue
+     * of emails waiting to be sent are not app tables, so they are left alone.
+     */
+    private function wipeAll(SymfonyStyle $io): void
+    {
+        $connection = $this->em->getConnection();
+        $platform = $connection->getDatabasePlatform();
+
+        $tables = [];
+        foreach ($this->em->getMetadataFactory()->getAllMetadata() as $metadata) {
+            if (!$metadata->isMappedSuperclass && !$metadata->isEmbeddedClass) {
+                $tables[] = $metadata->getQuotedTableName($platform);
+            }
+        }
+
+        // CASCADE also empties join tables that point at these tables
+        $connection->executeStatement('TRUNCATE TABLE '.implode(', ', array_unique($tables)).' RESTART IDENTITY CASCADE');
+        $this->em->clear();
+
+        $files = 0;
+        foreach ([$this->uploadsDir, $this->uploadsDir.'/avatars'] as $dir) {
+            foreach (glob($dir.'/*') ?: [] as $file) {
+                if (is_file($file) && @unlink($file)) {
+                    ++$files;
+                }
+            }
+        }
+
+        $io->writeln(sprintf('Emptied %d table(s) and removed %d uploaded file(s).', count($tables), $files));
+    }
 
     private function reset(SymfonyStyle $io): void
     {

@@ -45,9 +45,9 @@ Assignments, mentions, comments and due-soon reminders are also emailed (each pe
 With the queue, saving a comment never waits on the mail server, and failed emails are retried 3 times and then kept for inspection. Run a worker next to the app:
 
 ```bash
-php bin/console messenger:consume async          # sends queued emails
+php bin/console messenger:consume async scheduler_default   # sends queued emails + runs scheduled jobs
 php bin/console messenger:failed:show            # emails that gave up
-php bin/console app:notify-due-soon              # schedule this (cron) to send due-soon reminders
+php bin/console app:notify-due-soon              # due-soon reminders; the worker runs it every hour (see below)
 ```
 
 `docker compose up` starts the worker for you.
@@ -102,7 +102,23 @@ php bin/console app:seed-demo-data            # safe to re-run; only adds what's
 php bin/console app:seed-demo-data --reset    # wipe what the seeder created, then seed again
 ```
 
-Seeds a small team (password `password123` for every account), six projects (one archived), ~30 issues in every status with realistic ages, due dates and priorities, comments with `@mentions`, the status/priority/assignee history, and a notification inbox. Sign in as `amina.k` (project admin) to see the busiest view, or use the `demo.*` accounts (admin, project admin, manager, member and an outsider) to exercise the access rules. They are also listed on the landing page, and the app refuses to deactivate, delete or change them. Run `php bin/console app:notify-due-soon` afterwards to watch the due-soon reminders fire. Dev/test only: the command refuses to run in `prod`.
+Seeds a small team (password `password123` for every account), six projects (one archived), ~30 issues in every status with realistic ages, due dates and priorities, comments with `@mentions`, the status/priority/assignee history, and a notification inbox. Sign in as `amina.k` (project admin) to see the busiest view, or use the `demo.*` accounts (admin, project admin, manager, member and an outsider) to exercise the access rules. They are also listed on the landing page, and the app refuses to deactivate, delete or change them. Run `php bin/console app:notify-due-soon` afterwards to watch the due-soon reminders fire. Dev/test only: the command refuses to run in `prod`, unless `DEMO_MODE=1` is set (next section).
+
+### Running a public demo
+
+A real installation never has demo accounts. For a public demo site, set `DEMO_MODE=1` and the app resets itself every night:
+
+1. `DEMO_MODE=1` lets `app:seed-demo-data` run in `prod`, and adds a nightly job to the scheduler.
+2. The `worker` service (`messenger:consume async scheduler_default`) runs that job once a day, at **03:00 UTC** unless you set `DEMO_RESET_TIME` (24-hour `HH:MM`, UTC, e.g. `DEMO_RESET_TIME=01:30`). It runs `app:seed-demo-data --wipe-all --yes`, which empties **every** table the app owns (also the accounts, projects and issues visitors created), deletes all uploaded files, and seeds the demo workspace again. Migration history and queued emails are left alone.
+3. The same worker runs `app:notify-due-soon` every hour on every installation, demo or not, so no cron entry is needed.
+
+```bash
+DEMO_MODE=1 docker compose up --build -d      # demo site
+docker compose up --build -d                  # real installation (reminders only)
+php bin/console debug:schedule                # see what runs and when
+```
+
+`--wipe-all` refuses to run unless `DEMO_MODE=1`, in any environment, so it cannot empty a real database by accident. Never set `DEMO_MODE` on a site with real data. The first seed after a fresh deploy is `php bin/console app:seed-demo-data` (or wait for 03:00); the entrypoint does not seed.
 
 ### Running it in Docker
 

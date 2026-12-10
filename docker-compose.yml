@@ -21,10 +21,13 @@ services:
       DEFAULT_URI: http://localhost:8080
       # emails are queued in the database and sent by the worker below
       MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+      
+      DEMO_MODE: ${DEMO_MODE:-0}
+      DEMO_RESET_TIME: ${DEMO_RESET_TIME:-03:00}
     volumes:
       - uploads_data:/app/public/uploads
 
-  # Sends the queued emails. Same image as the app; skips the app's entrypoint so it
+  # Sends the queued emails and runs the scheduled jobs . Same image as the app; skips the app's entrypoint so it
   # doesn't also run migrations. Restarts itself after its time limit to stay lean.
   worker:
     build:
@@ -34,7 +37,7 @@ services:
       - database
     restart: unless-stopped
     entrypoint: ["docker-php-entrypoint"]
-    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600", "--memory-limit=256M"]
     environment: *app-env
 ###< local testing: the app itself ###
 

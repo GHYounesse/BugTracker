@@ -18,9 +18,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * whose due date is within the given window - including one that has already
  * passed, so an issue that became overdue between runs still gets flagged.
  *
- * Meant to run on a schedule (e.g. hourly, via cron or Windows Task
- * Scheduler); this repo does not configure one, so it needs to be wired up
- * on the deployment. Each issue is only ever notified once per due date:
+ * Runs every hour from App\Scheduler\MainSchedule, inside the same worker that sends
+ * queued emails (messenger:consume async scheduler_default). Each issue is only ever
+ * notified once per due date:
  * issue.dueSoonNotifiedAt is set after notifying, and is cleared by
  * IssueController::edit() whenever the due date itself changes, so a
  * rescheduled issue can be flagged again for its new date.
