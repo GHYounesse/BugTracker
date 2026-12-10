@@ -125,7 +125,6 @@ class ResetPasswordController extends AbstractController
         }
 
         $email = (new TemplatedEmail())
-            ->from(new Address('no-reply@bugtracker.local', 'BugTracker'))
             ->to((string) $user->getEmail())
             ->subject('Reset your BugTracker password')
             ->htmlTemplate('emails/reset_password.html.twig')

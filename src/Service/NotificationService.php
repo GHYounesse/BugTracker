@@ -9,16 +9,15 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Creates Notification rows. Only persists — callers flush, so a notification
- * lands in the same transaction as whatever triggered it (a comment, an
- * assignment, ...).
+ * Creates Notification rows.
+ * 
  */
 class NotificationService
 {
     /** Comment previews are cut to this length so the notification list stays scannable. */
     private const EXCERPT_LENGTH = 140;
 
-    public function __construct(private EntityManagerInterface $em)
+    public function __construct(private EntityManagerInterface $em, private NotificationMailer $mailer)
     {
     }
 
@@ -34,6 +33,7 @@ class NotificationService
             ->setExcerpt($excerpt !== null ? self::excerpt($excerpt) : null)
             ->setCreatedAt(new \DateTime());
         $this->em->persist($notification);
+        $this->mailer->send($notification);
     }
 
     public static function excerpt(string $text): string

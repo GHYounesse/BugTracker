@@ -132,6 +132,22 @@ Things I know are missing and would tackle next, in rough priority order:
 - [ ] Style the remaining unstyled pages (user list/show, issue creation form)
 - [ ] Live demo deployment
 
+### Feature checklist
+
+Features that would round the app out, most valuable first. Done in order, one at a time.
+
+- [ ] Email notifications (assignments, mentions, due-soon reminders)
+- [ ] Kanban board view with drag-and-drop between statuses
+- [ ] Dashboard statistics (open vs closed over time, issues per project, overdue count)
+- [ ] Full-text search across issue titles, descriptions and comments
+- [ ] Edit and delete your own comments
+- [ ] Labels / tags in addition to categories
+- [ ] Markdown in descriptions and comments, with a preview
+- [ ] Watch / subscribe to an issue
+- [ ] Pagination and bulk actions on the issue list
+- [ ] Authenticated API (token login) and more resources (comments, categories)
+- [ ] CSV export of issues
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
