@@ -1,0 +1,21 @@
+framework:
+    messenger:
+        # messages that fail every retry land here instead of being lost:
+        #   php bin/console messenger:failed:show / messenger:failed:retry
+        failure_transport: failed
+
+        transports:
+            # Emails are queued here and sent by a worker (php bin/console messenger:consume async).
+            # sync:// sends them straight away instead, which needs no worker (handy for local dev);
+            # use doctrine://default in production. See MESSENGER_TRANSPORT_DSN in .env.example.
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 3
+            failed: 'doctrine://default?queue_name=failed'
+
+        routing:
+            # every email (notifications, password reset) goes through the queue
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: async

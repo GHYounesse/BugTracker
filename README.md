@@ -31,6 +31,27 @@ A self-hosted bug/issue tracker built with Symfony. Report bugs, triage them thr
 - **Admin user management** — list, view, and delete accounts (admin-only)
 - **Partial REST API** via [API Platform](https://api-platform.com/) for `Issue` and `Project` resources (`/api`)
 
+## Email notifications
+
+Assignments, mentions, comments and due-soon reminders are also emailed (each person can turn this off on their profile page). Locally, Mailpit catches everything at http://localhost:8025.
+
+| Setting | What it does |
+|---|---|
+| `MAILER_DSN` | Where mail is sent (SMTP provider in production) |
+| `MAILER_FROM` | Sender of every email, e.g. `BugTracker <no-reply@yourdomain.com>` |
+| `DEFAULT_URI` | Public address of the app, used for links in emails sent from console commands |
+| `MESSENGER_TRANSPORT_DSN` | `sync://` sends emails immediately (default, no extra process); `doctrine://default` queues them in the database |
+
+With the queue, saving a comment never waits on the mail server, and failed emails are retried 3 times and then kept for inspection. Run a worker next to the app:
+
+```bash
+php bin/console messenger:consume async          # sends queued emails
+php bin/console messenger:failed:show            # emails that gave up
+php bin/console app:notify-due-soon              # schedule this (cron) to send due-soon reminders
+```
+
+`docker compose up` starts the worker for you.
+
 ## Tech stack
 
 - **Backend**: PHP 8.2+, [Symfony 7.4 LTS](https://symfony.com/), Doctrine ORM, Doctrine Migrations
@@ -136,7 +157,7 @@ Things I know are missing and would tackle next, in rough priority order:
 
 Features that would round the app out, most valuable first. Done in order, one at a time.
 
-- [ ] Email notifications (assignments, mentions, due-soon reminders)
+- [x] Email notifications (assignments, mentions, comments, due-soon reminders; opt-out, queue, configurable sender)
 - [ ] Kanban board view with drag-and-drop between statuses
 - [ ] Dashboard statistics (open vs closed over time, issues per project, overdue count)
 - [ ] Full-text search across issue titles, descriptions and comments

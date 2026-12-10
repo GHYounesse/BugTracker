@@ -18,22 +18,22 @@
                 <h1 style="font-size: 20px; line-height: 1.3; color: #1e293b; margin: 20px 0 8px; font-weight: 700;">{{ heading }}</h1>
 
                 <p style="color: #475569; font-size: 15px; line-height: 1.5; margin: 0 0 16px;">
-                  <strong style="color: #1e293b;">#{{ notification.issue.id }} {{ notification.issue.summary }}</strong>
-                  {% if notification.issue.project %}<br><span style="color: #94a3b8; font-size: 13px;">in {{ notification.issue.project.name }}</span>{% endif %}
+                  <strong style="color: #1e293b;">#{{ issueId }} {{ issueSummary }}</strong>
+                  {% if projectName %}<br><span style="color: #94a3b8; font-size: 13px;">in {{ projectName }}</span>{% endif %}
                 </p>
 
-                {% if notification.type == 'due_soon' and notification.issue.dueDate %}
-                <p style="margin: 0 0 24px; color: #475569; font-size: 15px; line-height: 1.5;">Due <strong style="color: #1e293b;">{{ notification.issue.dueDate|date('D, M j, Y') }}</strong></p>
+                {% if type == 'due_soon' and dueDate %}
+                <p style="margin: 0 0 24px; color: #475569; font-size: 15px; line-height: 1.5;">Due <strong style="color: #1e293b;">{{ dueDate }}</strong></p>
                 {% endif %}
 
-                {% if notification.excerpt %}
-                <p style="margin: 0 0 24px; padding: 12px 16px; background-color: #f1f5f9; border-left: 3px solid #3b82f6; border-radius: 6px; color: #334155; font-size: 14px; line-height: 1.5;">{{ notification.excerpt }}</p>
+                {% if excerpt %}
+                <p style="margin: 0 0 24px; padding: 12px 16px; background-color: #f1f5f9; border-left: 3px solid #3b82f6; border-radius: 6px; color: #334155; font-size: 14px; line-height: 1.5;">{{ excerpt }}</p>
                 {% endif %}
 
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px;">
                   <tr>
                     <td align="center" bgcolor="#3b82f6" style="border-radius: 10px;">
-                      <a href="{{ url('issue_show', {id: notification.issue.id}) }}" style="display: inline-block; padding: 12px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none;" target="_blank">Open issue</a>
+                      <a href="{{ issueUrl }}" style="display: inline-block; padding: 12px 28px; font-size: 15px; font-weight: 600; color: #ffffff; text-decoration: none;" target="_blank">Open issue</a>
                     </td>
                   </tr>
                 </table>

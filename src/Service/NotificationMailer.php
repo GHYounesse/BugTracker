@@ -5,9 +5,9 @@ namespace App\Service;
 use App\Entity\Notification;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Emails the person a notification is for.
@@ -17,8 +17,11 @@ class NotificationMailer
 {
     /** Every notification type also goes out by email, unless the person turned that off. */
 
-    public function __construct(private MailerInterface $mailer, private LoggerInterface $logger)
-    {
+    public function __construct(
+        private MailerInterface $mailer,
+        private LoggerInterface $logger,
+        private UrlGeneratorInterface $urls,
+    ) {
     }
 
     public function send(Notification $notification): void
@@ -63,14 +66,20 @@ class NotificationMailer
             ->subject($subject)
             ->htmlTemplate('emails/notification.html.twig')
             ->context([
-                'notification' => $notification,
+                'type' => $notification->getType(),
                 'heading' => $heading,
                 'reason' => $reason,
+                'issueId' => $issue->getId(),
+                'issueSummary' => $issue->getSummary(),
+                'projectName' => $issue->getProject()?->getName(),
+                'dueDate' => $issue->getDueDate()?->format('D, M j, Y'),
+                'excerpt' => $notification->getExcerpt(),
+                'issueUrl' => $this->urls->generate('issue_show', ['id' => $issue->getId()], UrlGeneratorInterface::ABSOLUTE_URL),
             ]);
 
         try {
             $this->mailer->send($email);
-        } catch (TransportExceptionInterface $e) {
+        } catch (\Throwable $e) {
             $this->logger->warning('Could not email notification: {message}', ['message' => $e->getMessage()]);
         }
     }

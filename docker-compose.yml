@@ -12,14 +12,30 @@ services:
       - database
     ports:
       - "8080:80"
-    environment:
+    environment: &app-env
       APP_ENV: prod
       # throwaway, local-only value - never used for anything but this container
       APP_SECRET: local-docker-testing-secret-do-not-use-in-real-deployments
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-15}&charset=utf8
       MAILER_DSN: null://null
+      DEFAULT_URI: http://localhost:8080
+      # emails are queued in the database and sent by the worker below
+      MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
     volumes:
       - uploads_data:/app/public/uploads
+
+  # Sends the queued emails. Same image as the app; skips the app's entrypoint so it
+  # doesn't also run migrations. Restarts itself after its time limit to stay lean.
+  worker:
+    build:
+      context: .
+    depends_on:
+      - app
+      - database
+    restart: unless-stopped
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    environment: *app-env
 ###< local testing: the app itself ###
 
 ###> doctrine/doctrine-bundle ###
