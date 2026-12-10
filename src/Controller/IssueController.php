@@ -24,6 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -421,6 +422,47 @@ class IssueController extends AbstractController
             'form' => $form->createView(),
             'form3' => $form3->createView(),
         ]);
+    }
+
+    /**
+     * Moves an issue to another status 
+     */
+    #[Route('/issue/{id}/status', name: 'issue_status', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function changeStatus(int $id, Request $request, EntityManagerInterface $em, CsrfTokenManagerInterface $csrf): JsonResponse
+    {
+        $payload = $request->getPayload();
+        $token = $request->headers->get('X-CSRF-Token') ?? $payload->getString('_token');
+        if (!$csrf->isTokenValid(new CsrfToken('issue-status', $token))) {
+            return new JsonResponse(['error' => 'Your session expired. Reload the page and try again.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $issue = $em->getRepository(Issue::class)->find($id);
+        // Answer 404 for issues the user cannot see, so issue numbers cannot be probed.
+        if (!$issue || !$this->isGranted(IssueVoter::VIEW, $issue)) {
+            return new JsonResponse(['error' => 'This issue no longer exists.'], Response::HTTP_NOT_FOUND);
+        }
+        if (!$this->isGranted(IssueVoter::MANAGE, $issue)) {
+            return new JsonResponse(['error' => 'Only project admins and managers can change an issue\'s status.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $status = $payload->getString('status');
+        if (!in_array($status, Issue::STATUSES, true)) {
+            return new JsonResponse(['error' => sprintf('Unknown status "%s".', $status)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $previous = $issue->getStatus();
+        if ($status !== $previous) {
+            $before = [
+                IssueActivity::FIELD_STATUS => $previous,
+                IssueActivity::FIELD_PRIORITY => $issue->getPriority(),
+                IssueActivity::FIELD_ASSIGNED => $issue->getAssigned()?->getUsername(),
+            ];
+            $issue->setStatus($status)->setUpdatedAt(new \DateTime());
+            $this->recordActivity($issue, $before, $em);
+            $em->flush();
+        }
+
+        return new JsonResponse(['id' => $issue->getId(), 'status' => $status, 'previousStatus' => $previous, 'changed' => $status !== $previous]);
     }
 
     #[Route('/issue/{id}/comment', name: 'issue_comment', methods: ['POST'])]

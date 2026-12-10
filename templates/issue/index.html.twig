@@ -381,7 +381,7 @@
     {% if search and searchResultCount == 0 %}
     <div class="app-card empty-state">No issues match &ldquo;{{ search }}&rdquo;. Check the spelling, or search by summary text or issue number.</div>
     {% else %}
-    <div class="issue-board">
+    <div class="issue-board" data-status-url="{{ path('issue_status', {id: 0}) }}" data-csrf="{{ csrf_token('issue-status') }}">
         {% for status, issues in issuesByStatus %}
         {% include 'issue/_issue_list.html.twig' with {title: status|capitalize, issues: issues, status: status, page: pagination[status]} %}
         {% endfor %}
