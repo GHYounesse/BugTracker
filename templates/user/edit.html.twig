@@ -25,6 +25,13 @@
             {% endif %}
             <div class="mb-3">{{ form_row(form.displayName) }}</div>
             <div class="mb-3">{{ form_row(form.email) }}</div>
+            <div class="mb-3">
+                <label class="check" for="{{ form.notifyByEmail.vars.id }}">
+                    <input type="checkbox" id="{{ form.notifyByEmail.vars.id }}" name="{{ form.notifyByEmail.vars.full_name }}" value="1"{{ form.notifyByEmail.vars.checked ? ' checked' : '' }}>
+                    {{ form.notifyByEmail.vars.label }}
+                </label>
+                <div class="form-text">Either way, they still show up in your notifications in the app.</div>
+            </div>
 
             {# render_rest is off below so the photo checkbox isn't shown twice; the CSRF token must still be output #}
             {% if form._token is defined %}{{ form_widget(form._token) }}{% endif %}

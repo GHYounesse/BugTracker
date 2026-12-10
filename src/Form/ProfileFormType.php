@@ -34,6 +34,10 @@ class ProfileFormType extends AbstractType
                 'help' => 'Used to send you a password reset link.',
                 'constraints' => [new NotBlank(message: 'Enter an email address.')],
             ])
+            ->add('notifyByEmail', CheckboxType::class, [
+                'label' => 'Email me when I am assigned an issue or mentioned',
+                'required' => false,
+            ])
             ->add('avatar', FileType::class, [
                 'label' => 'Photo',
                 'mapped' => false,

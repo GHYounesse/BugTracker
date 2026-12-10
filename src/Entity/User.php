@@ -64,6 +64,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
+    #[ORM\Column(options: ['default' => true])]
+    private bool $notifyByEmail = true;
+
     #[ORM\OneToMany(mappedBy: 'owner', targetEntity: Project::class)]
     private Collection $ownedProjects;
 
@@ -291,6 +294,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     public function isDemoAccount(): bool
     {
         return DemoAccounts::isDemo($this->username);
+    }
+
+    public function isNotifyByEmail(): bool
+    {
+        return $this->notifyByEmail;
+    }
+
+    public function setNotifyByEmail(bool $notifyByEmail): self
+    {
+        $this->notifyByEmail = $notifyByEmail;
+
+        return $this;
     }
 
     public function isAdmin(): bool

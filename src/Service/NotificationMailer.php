@@ -29,7 +29,7 @@ class NotificationMailer
         if (!in_array($notification->getType(), self::EMAILED_TYPES, true) || !$recipient || !$issue) {
             return;
         }
-        if (!$recipient->isActive() || !$recipient->getEmail()) {
+        if (!$recipient->isActive() || !$recipient->isNotifyByEmail() || !$recipient->getEmail()) {
             return;
         }
 
