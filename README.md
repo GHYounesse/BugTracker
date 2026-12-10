@@ -140,7 +140,19 @@ php bin/console doctrine:schema:validate
 composer validate --strict
 ```
 
-These are exactly what CI runs on every push — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml). There's no automated test suite yet (see Roadmap).
+These are exactly what CI runs on every push — see [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+### Automated tests
+
+PHPUnit tests live in `tests/`. They run against a separate `app_test` database, so your dev data is never touched (the tests empty that database before each run). Create it once, then run the suite:
+
+```bash
+php bin/console doctrine:database:create --env=test --if-not-exists
+php bin/console doctrine:schema:create --env=test
+vendor/bin/phpunit
+```
+
+After a schema change, rebuild it with `doctrine:schema:drop --force --env=test` followed by `doctrine:schema:create --env=test`. CI does not run the tests yet.
 
 ## Roadmap
 
