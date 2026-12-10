@@ -293,6 +293,31 @@
         font-size: 0.78rem;
         color: var(--muted);
     }
+    .issue-link {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+    }
+    .issue-move {
+        width: 100%;
+        margin-top: 10px;
+        padding: 5px 8px;
+        font-size: 0.78rem;
+        font-weight: 550;
+        color: var(--soft);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+    }
+    .issue-move:hover { border-color: var(--signal); }
+    .board-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
     .tag[hidden] { display: none; }
     /* ---------- drag and drop ---------- */
     .issue-row.is-movable { cursor: grab; }
@@ -413,6 +438,7 @@
         {% endfor %}
     </div>
     <div class="board-toast" role="alert" hidden></div>
+    <div class="board-sr" role="status" aria-live="polite"></div>
     {% endif %}
 {% endblock %}
 
@@ -421,7 +447,8 @@
 (function () {
     var board = document.querySelector('.issue-board');
     var toast = document.querySelector('.board-toast');
-    if (!board || !toast) { return; }
+    var live = document.querySelector('.board-sr');
+    if (!board || !toast || !live) { return; }
 
     var statusUrl = board.dataset.statusUrl;
     var csrfToken = board.dataset.csrf;
@@ -460,11 +487,21 @@
         if (tag) { tag.hidden = !overdue; }
     }
 
+    function syncMoveSelect(card, status) {
+        var select = card.querySelector('.issue-move');
+        if (!select) { return; }
+        select.querySelectorAll('option').forEach(function (option) {
+            option.disabled = option.value === status;
+        });
+        select.value = '';
+    }
+
     function place(card, column, before) {
         var body = column.querySelector('.issue-column-body');
         body.insertBefore(card, before);
         syncEmptyState(column);
         syncOverdue(card, column.dataset.status);
+        syncMoveSelect(card, column.dataset.status);
     }
 
     function moveCard(card, target) {
@@ -500,6 +537,8 @@
             return response.json().catch(function () { return {}; }).then(function (data) {
                 if (!response.ok) {
                     revert(data.error || 'The issue could not be moved. Reload the page and try again.');
+                } else {
+                    live.textContent = 'Moved #' + card.dataset.issueId + ' to ' + target.querySelector('.issue-column-title').textContent + '.';
                 }
             });
         }).catch(function () {
@@ -508,6 +547,16 @@
             card.classList.remove('is-saving');
         });
     }
+
+    board.addEventListener('change', function (event) {
+        var select = event.target.closest ? event.target.closest('.issue-move') : null;
+        if (!select || !select.value) { return; }
+        var card = select.closest('.issue-row');
+        var target = board.querySelector('.issue-column[data-status="' + select.value + '"]');
+        if (!card || !target) { return; }
+        moveCard(card, target);
+        select.focus();
+    });
 
     board.addEventListener('dragstart', function (event) {
         var card = event.target.closest ? event.target.closest('.issue-row[data-movable]') : null;

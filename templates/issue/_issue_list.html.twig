@@ -9,7 +9,8 @@
         {% set isPastDue = issue.dueDate and issue.dueDate < date() %}
         {% set isOverdue = isPastDue and issue.status != 'closed' %}
         {% set canMove = is_granted('ISSUE_MANAGE', issue) %}
-        <a class="issue-row{{ isOverdue ? ' issue-row-overdue' : '' }}{{ canMove ? ' is-movable' : '' }}" href="{{ path('issue_show', {id: issue.id}) }}" data-issue-id="{{ issue.id }}"{% if isPastDue %} data-past-due{% endif %}{% if canMove %} data-movable draggable="true"{% endif %}>
+        <div class="issue-row{{ isOverdue ? ' issue-row-overdue' : '' }}{{ canMove ? ' is-movable' : '' }}" data-issue-id="{{ issue.id }}"{% if isPastDue %} data-past-due{% endif %}{% if canMove %} data-movable draggable="true"{% endif %}>
+        <a class="issue-link" href="{{ path('issue_show', {id: issue.id}) }}"{% if canMove %} draggable="false"{% endif %}>
             <div class="issue-row-top">
                 <span class="issue-id">#{{ issue.id }}</span>
                 <div class="issue-row-tags">
@@ -28,6 +29,15 @@
                 <span class="issue-date">{{ issue.submittedAt|date('M j, Y') }}</span>
             </div>
         </a>
+        {% if canMove %}
+        <select class="issue-move" aria-label="Move #{{ issue.id }} to another stage">
+            <option value="" selected>Move to&hellip;</option>
+            {% for stage in constant('App\\Entity\\Issue::STATUSES') %}
+            <option value="{{ stage }}"{{ stage == status ? ' disabled' : '' }}>{{ stage|capitalize }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        </div>
         {% else %}
         <div class="issue-empty">No issues in this stage.</div>
         {% endfor %}

@@ -158,7 +158,7 @@ After a schema change, rebuild it with `doctrine:schema:drop --force --env=test`
 
 Things I know are missing and would tackle next, in rough priority order:
 
-- [ ] PHPUnit test suite (currently zero automated tests)
+- [x] PHPUnit test suite (started: the status endpoint is covered; more to add)
 - [ ] Static analysis (PHPStan) and a code style fixer
 - [x] Bump Symfony 6.0 → 6.4 LTS
 - [x] Bump Symfony 6.4 → 7.4 LTS, alongside API Platform 2.7 → 4.3
@@ -170,14 +170,14 @@ Things I know are missing and would tackle next, in rough priority order:
 Features that would round the app out, most valuable first. Done in order, one at a time.
 
 - [x] Email notifications (assignments, mentions, comments, due-soon reminders; opt-out, queue, configurable sender)
-- [ ] Kanban board view with drag-and-drop between statuses
-- [ ] Dashboard statistics (open vs closed over time, issues per project, overdue count)
-- [ ] Full-text search across issue titles, descriptions and comments
+- [x] Kanban board: drag a card to another column, or use its "Move to" menu on touch screens and keyboards (project admins and managers)
+- [ ] Dashboard statistics (open vs closed over time, issues per project; the open, overdue and unassigned counts already exist)
+- [ ] Search inside comments (issue numbers, summaries and descriptions are already searchable)
 - [ ] Edit and delete your own comments
 - [ ] Labels / tags in addition to categories
 - [ ] Markdown in descriptions and comments, with a preview
 - [ ] Watch / subscribe to an issue
-- [ ] Pagination and bulk actions on the issue list
+- [ ] Bulk actions on issues (each board column is already paginated)
 - [ ] Authenticated API (token login) and more resources (comments, categories)
 - [ ] CSV export of issues
 
