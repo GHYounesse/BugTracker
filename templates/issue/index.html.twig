@@ -293,6 +293,32 @@
         font-size: 0.78rem;
         color: var(--muted);
     }
+    .tag[hidden] { display: none; }
+    /* ---------- drag and drop ---------- */
+    .issue-row.is-movable { cursor: grab; }
+    .issue-row.is-dragging { opacity: 0.45; cursor: grabbing; }
+    .issue-row.is-saving { opacity: 0.7; }
+    .issue-column.is-drop-target {
+        border-color: var(--signal);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 18%, transparent);
+    }
+    .board-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        max-width: min(92vw, 460px);
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-line);
+        color: var(--danger);
+        font-size: 0.9rem;
+        font-weight: 550;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        z-index: 1100;
+    }
+    .board-toast[hidden] { display: none; }
     .issue-empty {
         text-align: center;
         color: var(--muted);
@@ -386,5 +412,142 @@
         {% include 'issue/_issue_list.html.twig' with {title: status|capitalize, issues: issues, status: status, page: pagination[status]} %}
         {% endfor %}
     </div>
+    <div class="board-toast" role="alert" hidden></div>
     {% endif %}
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    var board = document.querySelector('.issue-board');
+    var toast = document.querySelector('.board-toast');
+    if (!board || !toast) { return; }
+
+    var statusUrl = board.dataset.statusUrl;
+    var csrfToken = board.dataset.csrf;
+    var dragged = null;
+    var toastTimer = null;
+
+    function showError(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.hidden = true; }, 6000);
+    }
+
+    function setCount(column, delta) {
+        var badge = column.querySelector('.issue-count-badge');
+        badge.textContent = Math.max(0, parseInt(badge.textContent, 10) + delta);
+    }
+
+    function syncEmptyState(column) {
+        var body = column.querySelector('.issue-column-body');
+        var empty = body.querySelector('.issue-empty');
+        var hasCards = body.querySelector('.issue-row') !== null;
+        if (hasCards && empty) { empty.remove(); }
+        if (!hasCards && !empty) {
+            empty = document.createElement('div');
+            empty.className = 'issue-empty';
+            empty.textContent = 'No issues in this stage.';
+            body.appendChild(empty);
+        }
+    }
+
+    function syncOverdue(card, status) {
+        var overdue = card.hasAttribute('data-past-due') && status !== 'closed';
+        card.classList.toggle('issue-row-overdue', overdue);
+        var tag = card.querySelector('.tag-overdue');
+        if (tag) { tag.hidden = !overdue; }
+    }
+
+    function place(card, column, before) {
+        var body = column.querySelector('.issue-column-body');
+        body.insertBefore(card, before);
+        syncEmptyState(column);
+        syncOverdue(card, column.dataset.status);
+    }
+
+    function moveCard(card, target) {
+        var origin = card.closest('.issue-column');
+        if (!origin || origin === target) { return; }
+        var originNext = card.nextElementSibling;
+        if (originNext && !originNext.classList.contains('issue-row')) { originNext = null; }
+
+        place(card, target, target.querySelector('.issue-column-body').firstChild);
+        setCount(origin, -1);
+        setCount(target, 1);
+        syncEmptyState(origin);
+        card.classList.add('is-saving');
+
+        function revert(message) {
+            place(card, origin, originNext);
+            setCount(origin, 1);
+            setCount(target, -1);
+            syncEmptyState(target);
+            showError(message);
+        }
+
+        fetch(statusUrl.replace('/0/', '/' + card.dataset.issueId + '/'), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-Token': csrfToken
+            },
+            body: JSON.stringify({ status: target.dataset.status })
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+                if (!response.ok) {
+                    revert(data.error || 'The issue could not be moved. Reload the page and try again.');
+                }
+            });
+        }).catch(function () {
+            revert('Could not reach the server. The issue was not moved.');
+        }).then(function () {
+            card.classList.remove('is-saving');
+        });
+    }
+
+    board.addEventListener('dragstart', function (event) {
+        var card = event.target.closest ? event.target.closest('.issue-row[data-movable]') : null;
+        if (!card) { return; }
+        dragged = card;
+        card.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', '#' + card.dataset.issueId);
+    });
+
+    board.addEventListener('dragend', function () {
+        if (dragged) { dragged.classList.remove('is-dragging'); }
+        dragged = null;
+        board.querySelectorAll('.is-drop-target').forEach(function (column) {
+            column.classList.remove('is-drop-target');
+        });
+    });
+
+    board.addEventListener('dragover', function (event) {
+        var column = event.target.closest('.issue-column');
+        if (!dragged || !column || column === dragged.closest('.issue-column')) { return; }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        column.classList.add('is-drop-target');
+    });
+
+    board.addEventListener('dragleave', function (event) {
+        var column = event.target.closest('.issue-column');
+        if (column && !column.contains(event.relatedTarget)) {
+            column.classList.remove('is-drop-target');
+        }
+    });
+
+    board.addEventListener('drop', function (event) {
+        var column = event.target.closest('.issue-column');
+        if (!dragged || !column) { return; }
+        event.preventDefault();
+        column.classList.remove('is-drop-target');
+        moveCard(dragged, column);
+    });
+})();
+</script>
 {% endblock %}

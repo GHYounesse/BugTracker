@@ -20,6 +20,9 @@ class IssueVoter extends Voter
 
     private const ATTRIBUTES = [self::VIEW, self::EDIT, self::MANAGE];
 
+    /** @var array<string, ProjectMember|null> memberships already looked up during this request */
+    private array $memberships = [];
+
     public function __construct(private ProjectMemberRepository $projectMembers)
     {
     }
@@ -47,7 +50,11 @@ class IssueVoter extends Voter
             return false;
         }
 
-        $membership = $this->projectMembers->findOneForProjectAndUser($project, $user);
+        $key = $project->getId().'-'.$user->getId();
+        if (!array_key_exists($key, $this->memberships)) {
+            $this->memberships[$key] = $this->projectMembers->findOneForProjectAndUser($project, $user);
+        }
+        $membership = $this->memberships[$key];
         if (!$membership) {
             return false;
         }

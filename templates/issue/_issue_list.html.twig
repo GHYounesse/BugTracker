@@ -1,4 +1,4 @@
-<div class="issue-column">
+<div class="issue-column" data-status="{{ status }}">
     <div class="issue-column-header">
         <span class="stage-dot dot-{{ status }}" aria-hidden="true"></span>
         <span class="issue-column-title">{{ title }}</span>
@@ -6,12 +6,14 @@
     </div>
     <div class="issue-column-body">
         {% for issue in issues %}
-        {% set isOverdue = issue.dueDate and issue.dueDate < date() and issue.status != 'closed' %}
-        <a class="issue-row{{ isOverdue ? ' issue-row-overdue' : '' }}" href="{{ path('issue_show', {id: issue.id}) }}">
+        {% set isPastDue = issue.dueDate and issue.dueDate < date() %}
+        {% set isOverdue = isPastDue and issue.status != 'closed' %}
+        {% set canMove = is_granted('ISSUE_MANAGE', issue) %}
+        <a class="issue-row{{ isOverdue ? ' issue-row-overdue' : '' }}{{ canMove ? ' is-movable' : '' }}" href="{{ path('issue_show', {id: issue.id}) }}" data-issue-id="{{ issue.id }}"{% if isPastDue %} data-past-due{% endif %}{% if canMove %} data-movable draggable="true"{% endif %}>
             <div class="issue-row-top">
                 <span class="issue-id">#{{ issue.id }}</span>
                 <div class="issue-row-tags">
-                    {% if isOverdue %}<span class="tag tag-overdue">Overdue</span>{% endif %}
+                    {% if isPastDue %}<span class="tag tag-overdue"{{ isOverdue ? '' : ' hidden' }}>Overdue</span>{% endif %}
                     <span class="tag tag-{{ issue.priority }}">{{ issue.priority }}</span>
                 </div>
             </div>
