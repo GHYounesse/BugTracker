@@ -35,7 +35,7 @@ class ProfileFormType extends AbstractType
                 'constraints' => [new NotBlank(message: 'Enter an email address.')],
             ])
             ->add('notifyByEmail', CheckboxType::class, [
-                'label' => 'Email me when I am assigned an issue or mentioned',
+                'label' => 'Email me about assignments, mentions, comments and due dates',
                 'required' => false,
             ])
             ->add('avatar', FileType::class, [
